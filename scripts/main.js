@@ -268,6 +268,21 @@ Hooks.once("init", () => {
     }
   });
 
+  // Mayús + flechas: pasar al siguiente / anterior combatiente (DJ, o el dueño del turno para avanzar)
+  const precedence = CONST.KEYBINDING_PRECEDENCE?.PRIORITY;
+  game.keybindings.register(MODULE_ID, "nextTurn", {
+    name: "SWFG.Keybinding.NextTurn",
+    editable: [{ key: "ArrowRight", modifiers: ["Shift"] }],
+    precedence,
+    onDown: () => changeTurn(+1)
+  });
+  game.keybindings.register(MODULE_ID, "previousTurn", {
+    name: "SWFG.Keybinding.PreviousTurn",
+    editable: [{ key: "ArrowLeft", modifiers: ["Shift"] }],
+    precedence,
+    onDown: () => changeTurn(-1)
+  });
+
   game.modules.get(MODULE_ID).api = api;
 });
 
@@ -279,6 +294,21 @@ Hooks.once("ready", () => {
   applyReplaceMode();
   if (game.settings.get(MODULE_ID, "autoOpen") && game.combats.viewed?.started) showTracker();
 });
+
+/** Cambia de turno desde el teclado. Devuelve true si se ha usado la tecla (para que no mueva fichas) */
+function changeTurn(direction) {
+  if (game.system.id !== "swade") return false;
+  const combat = game.combats.viewed;
+  if (!combat?.started) return false;
+  if (direction > 0) {
+    if (!game.user.isGM && !combat.combatant?.isOwner) return false;
+    combat.nextTurn();
+  } else {
+    if (!game.user.isGM) return false;
+    combat.previousTurn();
+  }
+  return true;
+}
 
 /** Abre el tracker: en la barra lateral si la sustituye, si no en ventana */
 function showTracker() {

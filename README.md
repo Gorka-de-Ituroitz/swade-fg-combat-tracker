@@ -45,7 +45,7 @@ https://github.com/Gorka-de-Ituroitz/swade-fg-combat-tracker/releases/latest/dow
 ## Abrirlo
 
 - Botón **Tracker FG** en la pestaña de combate.
-- Atajo **Alt + C**.
+- Atajo **Alt + C**. **Mayús + →** pasa al siguiente combatiente y **Mayús + ←** vuelve al anterior (se pueden cambiar en Configurar controles).
 - Macro: `game.modules.get("swade-fg-combat-tracker").api.toggle()`
 - Se abre solo al empezar el combate (desactivable).
 

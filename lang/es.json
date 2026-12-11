@@ -55,7 +55,9 @@
       "OpenChatST": "No encuentro la tarjeta de SWADE Tools en el chat; pulsa el botón directamente en ella."
     },
     "Keybinding": {
-      "Toggle": "Abrir/cerrar el tracker estilo FG"
+      "Toggle": "Abrir/cerrar el tracker estilo FG",
+      "NextTurn": "Siguiente combatiente",
+      "PreviousTurn": "Combatiente anterior"
     },
     "Settings": {
       "AutoOpen": {
