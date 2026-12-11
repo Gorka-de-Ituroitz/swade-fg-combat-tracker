@@ -28,7 +28,7 @@ Con el ajuste **Sustituir el Combat Tracker de la barra lateral** (por jugador),
 
 - La barra lateral se puede **ensanchar** arrastrando su borde izquierdo (doble clic para volver al ancho normal). Se desactiva solo si ya usas un módulo que redimensiona la barra.
 - **Ocultar los estados en la barra lateral** quita la columna de estados para ganar espacio.
-- El botón ⇱ de la cabecera abre también el tracker en ventana.
+- El botón ⇱ de la cabecera abre también el tracker en ventana, igual que el clic derecho en el botón de combate de la barra lateral (que ya no abre el nativo).
 
 ## Compatibilidad
 

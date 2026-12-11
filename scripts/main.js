@@ -290,6 +290,31 @@ function showTracker() {
   api.open();
 }
 
+/*
+ * Clic derecho en el botón de combate de la barra lateral: Foundry abre su tracker en ventana.
+ * En modo sustitución se abre el nuestro. Se escucha en fase de captura (antes que Foundry).
+ */
+document.addEventListener(
+  "contextmenu",
+  (ev) => {
+    if (!game.ready || !replaceMode()) return;
+    const tabButton = ev.target.closest?.('#sidebar-tabs [data-tab="combat"], #sidebar [role="tab"][data-tab="combat"]');
+    if (!tabButton) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    api.open();
+  },
+  true
+);
+
+/* Por si el tracker nativo se abre en ventana por otro camino: cerrarlo y abrir el nuestro */
+Hooks.on("renderCombatTracker", (tracker) => {
+  // ui.combat es el de la barra lateral; cualquier otra instancia es la ventana emergente
+  if (!replaceMode() || !ui.combat || tracker === ui.combat) return;
+  tracker.close?.({ animate: false });
+  api.open();
+});
+
 /* La barra lateral se vuelve a dibujar al cambiar de pestaña o al plegarse: mantener el asa y el ancho */
 Hooks.on("renderSidebar", () => {
   if (!replaceMode()) return;
