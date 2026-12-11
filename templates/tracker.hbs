@@ -19,9 +19,6 @@
                 {{#if result}}
                   <span class="fav-result" data-message-id="{{result.messageId}}">
                     {{#if result.st}}
-                      {{#if result.traitBenny}}
-                        <button type="button" class="res-btn benny" data-action="resultST" data-msg="{{result.traitBenny.msg}}" data-sel="{{result.traitBenny.sel}}" data-idx="{{result.traitBenny.idx}}" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
-                      {{/if}}
                       {{#if result.missTotal}}
                         <span class="res-damage miss"><span class="res-text attack-total" data-tooltip="{{localize 'SWFG.Result.AttackMiss'}}">{{result.missTotal}}</span>{{#if result.critFail}}<i class="fa-solid fa-skull-crossbones" data-tooltip="{{localize 'SWFG.Result.CritFail'}}"></i>{{else}}<i class="fa-solid fa-xmark"></i>{{/if}}</span>
                       {{/if}}
@@ -36,6 +33,9 @@
                           <button type="button" class="res-btn roll-damage {{#if r.raise}}raise{{/if}}" data-action="resultST" data-msg="{{r.msg}}" data-sel="{{r.sel}}" data-idx="{{r.idx}}" data-tooltip="{{r.tooltip}}"><i class="fa-solid fa-droplet"></i>{{#if r.raise}}<i class="fa-solid fa-plus"></i>{{/if}}</button>
                         </span>
                       {{/each}}
+                      {{#if result.traitBenny}}
+                        <button type="button" class="res-btn benny" data-action="resultST" data-msg="{{result.traitBenny.msg}}" data-sel="{{result.traitBenny.sel}}" data-idx="{{result.traitBenny.idx}}" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
+                      {{/if}}
                       {{#if result.damageBenny}}
                         <button type="button" class="res-btn benny" data-action="resultST" data-msg="{{result.damageBenny.msg}}" data-sel="{{result.damageBenny.sel}}" data-idx="{{result.damageBenny.idx}}" data-tooltip="{{localize 'SWFG.Result.DamageBenny'}}"><i class="fa-solid fa-droplet"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
                       {{/if}}
@@ -61,15 +61,15 @@
                         </span>
                       {{/each}}
                     {{else}}
-                    {{#if result.traitBenny}}
-                      <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
-                    {{/if}}
                     {{#if result.attack.length}}
                       <span class="res-damage attack">
                         {{#each result.attack as |a|}}
                           <span class="res-text attack-total {{#if a.failed}}failed{{/if}}" data-tooltip="{{#if a.tooltip}}{{a.tooltip}}{{else}}{{localize 'SWFG.Result.AttackTotal'}}{{/if}}">{{a.total}}{{#if a.icon}} <i class="{{a.icon}}"></i>{{/if}}</span>
                         {{/each}}
                       </span>
+                    {{/if}}
+                    {{#if result.traitBenny}}
+                      <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
                     {{/if}}
                     {{#each result.damage as |d|}}
                       <span class="res-damage">
