@@ -70,7 +70,7 @@ export function parseBR2Result(message) {
       [...row.querySelectorAll(".brsw-damage-roll")].map(text).filter(Boolean).join(" / ");
     const target = apply?.dataset.target || apply?.dataset.token || "";
     const dmg = apply?.dataset.damage ?? "";
-    // Mismo cálculo que BR2 (calculate_damage_results): >0 y <4 Agitado; 4-7 una herida; 8+ una por cada 4
+    // Mismo cálculo que BR2 (calculate_damage_results): >0 y <4 Aturdido; 4-7 una herida; 8+ una por cada 4
     const value = Number(dmg) || 0;
     const wounds = value >= 4 ? Math.floor(value / 4) : 0;
     const severity = value <= 0 ? null : wounds === 0 ? "shaken" : wounds === 1 ? "wound" : "wounds";

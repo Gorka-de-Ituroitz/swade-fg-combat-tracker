@@ -129,7 +129,7 @@
       },
       "SidebarHideStatuses": {
         "Name": "Ocultar los estados en la barra lateral",
-        "Hint": "Con el tracker en la barra lateral, no muestra la columna de estados (Agitado, Aturdido…) para ganar espacio. En la ventana se siguen viendo."
+        "Hint": "Con el tracker en la barra lateral, no muestra la columna de estados (Aturdido, Conmocionado…) para ganar espacio. En la ventana se siguen viendo."
       },
       "SidebarResizable": {
         "Name": "Permitir ensanchar la barra lateral",
@@ -175,7 +175,7 @@
       "Apply": "Aplicar el daño al objetivo",
       "ApplyShort": "Aplicar",
       "Target": "Objetivo: {name}",
-      "ApplyShaken": "Aplicar Agitado al objetivo",
+      "ApplyShaken": "Aplicar Aturdido al objetivo",
       "ApplyWound": "Aplicar 1 herida al objetivo",
       "ApplyWounds": "Aplicar {n} heridas al objetivo"
     },
