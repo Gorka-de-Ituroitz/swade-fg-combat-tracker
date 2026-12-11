@@ -389,6 +389,8 @@
 .swade-fg-tracker .res-btn.roll-damage.raise { background: var(--swfg-wound); color: #fff; }
 .swade-fg-tracker .res-text.attack-total { min-width: 14px; text-align: center; }
 .swade-fg-tracker .res-damage.miss { color: var(--swfg-muted); }
+.swade-fg-tracker .res-damage.attack { gap: 6px; }
+.swade-fg-tracker .res-text.attack-total.failed { color: var(--swfg-danger); }
 .swade-fg-tracker .res-btn.soak { border-color: var(--swfg-fatigue); }
 
 /* Aplicar daño: color según el resultado (Agitado / 1 herida / 2+ heridas) */

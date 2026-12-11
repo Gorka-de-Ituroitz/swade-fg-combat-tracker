@@ -64,6 +64,13 @@
                     {{#if result.traitBenny}}
                       <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
                     {{/if}}
+                    {{#if result.attack.length}}
+                      <span class="res-damage attack">
+                        {{#each result.attack as |a|}}
+                          <span class="res-text attack-total {{#if a.failed}}failed{{/if}}" data-tooltip="{{#if a.tooltip}}{{a.tooltip}}{{else}}{{localize 'SWFG.Result.AttackTotal'}}{{/if}}">{{a.total}}{{#if a.icon}} <i class="{{a.icon}}"></i>{{/if}}</span>
+                        {{/each}}
+                      </span>
+                    {{/if}}
                     {{#each result.damage as |d|}}
                       <span class="res-damage">
                         {{#if (and ../result.thumbs d.targetImg)}}

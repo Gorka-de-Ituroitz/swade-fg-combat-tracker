@@ -56,6 +56,22 @@ export function parseBR2Result(message) {
 
   const traitBenny = !!doc.querySelector(".brsw-roll-button.roll-bennie-button:not([disabled])");
 
+  // Resultado de la tirada de ataque: un valor por dado (con cadencia de fuego, varios);
+  // el dado descartado de un Comodín (brsw-discarded-roll) no se muestra
+  const attack = [...doc.querySelectorAll(".brsw-roll-values .brsw-roll-value")]
+    .map((v) => {
+      const span = v.querySelector("span");
+      if (!span || span.classList.contains("brsw-discarded-roll")) return null;
+      const icon = v.querySelector(".brsw-roll-value-result-icon");
+      return {
+        total: text(span),
+        tooltip: span.getAttribute("title") || "",
+        failed: span.classList.contains("brsw-red-text"),
+        icon: (icon?.className || "").replace("brsw-roll-value-result-icon", "").trim()
+      };
+    })
+    .filter((v) => v?.total);
+
   // v5: .brsw-damage-roll-row · v4.38: .brsw-roll-row con .brsw-damage-roll dentro
   const rows = [...doc.querySelectorAll(".brsw-damage-roll-row, .brsw-roll-row")].filter((r) =>
     r.querySelector(".brsw-damage-roll-damage, .brsw-damage-roll, .brsw-damage-bennie-button, .brsw-apply-damage")
@@ -98,8 +114,8 @@ export function parseBR2Result(message) {
     };
   });
 
-  if (!traitBenny && !damage.length) return null;
-  return { traitBenny, damage };
+  if (!traitBenny && !damage.length && !attack.length) return null;
+  return { traitBenny, damage, attack };
 }
 
 /** Pulsa el botón del mensaje en el chat (el del registro de chat de la barra lateral si existe) */
