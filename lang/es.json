@@ -49,7 +49,9 @@
     },
     "Notify": {
       "NoTokens": "No hay fichas seleccionadas.",
-      "WrongSystem": "SWADE – Combat Tracker estilo FG solo funciona con el sistema SWADE."
+      "WrongSystem": "SWADE – Combat Tracker estilo FG solo funciona con el sistema SWADE.",
+      "NoTargetToken": "Ese combatiente no tiene ficha en la escena actual.",
+      "OpenChat": "No encuentro la tarjeta en el chat; pulsa el botón directamente en la tarjeta de Better Rolls."
     },
     "Keybinding": {
       "Toggle": "Abrir/cerrar el tracker estilo FG"
@@ -134,7 +136,8 @@
     },
     "Fav": {
       "ShowCard": "Abrir la tirada (Better Rolls 2 / SWADE Tools / sistema)",
-      "Activate": "Activar"
+      "Activate": "Activar",
+      "DragHint": "Arrastra sobre otro combatiente o sobre su ficha en el mapa para atacarle (con Better Rolls 2, como Ctrl+clic: ataque y daño)"
     },
     "CardViewer": {
       "Title": "Carta de acción",
@@ -149,6 +152,12 @@
     "Menu": {
       "ShowInChat": "Mostrar en el chat",
       "ToggleFavorite": "Marcar / quitar favorito"
+    },
+    "Result": {
+      "TraitBenny": "Repetir el ataque con un Benny",
+      "DamageBenny": "Repetir el daño con un Benny",
+      "Apply": "Aplicar el daño al objetivo",
+      "ApplyShort": "Aplicar"
     }
   }
 }

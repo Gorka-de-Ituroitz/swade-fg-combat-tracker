@@ -1,6 +1,6 @@
 <section class="swfg-wrapper">
 {{#*inline "swfgItem"}}
-              <li class="fav fav-{{type}}" data-item-id="{{id}}">
+              <li class="fav fav-{{type}}" data-item-id="{{id}}" {{#if draggable}}draggable="true" data-tooltip-direction="UP"{{/if}}>
                 <a class="fav-name" data-action="itemCard" data-tooltip="{{localize 'SWFG.Fav.ShowCard'}}">
                   <img src="{{img}}" alt="">
                   <span>{{name}}</span>
@@ -15,6 +15,26 @@
                     {{a.label}}
                   </button>
                 {{/each}}
+                {{#if draggable}}<i class="fa-solid fa-grip-vertical fav-grip" data-tooltip="{{localize 'SWFG.Fav.DragHint'}}"></i>{{/if}}
+                {{#if result}}
+                  <span class="fav-result" data-message-id="{{result.messageId}}">
+                    {{#if result.traitBenny}}
+                      <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><i class="fa-solid fa-coins"></i></button>
+                    {{/if}}
+                    {{#each result.damage as |d|}}
+                      <span class="res-damage">
+                        {{#if d.label}}<span class="res-target">{{d.label}}</span>{{/if}}
+                        {{#if d.text}}<span class="res-text">{{d.text}}</span>{{/if}}
+                        {{#if d.canBenny}}
+                          <button type="button" class="res-btn benny" data-action="resultDamageBenny" data-index="{{d.index}}" data-tooltip="{{localize 'SWFG.Result.DamageBenny'}}"><i class="fa-solid fa-droplet"></i><i class="fa-solid fa-coins"></i></button>
+                        {{/if}}
+                        {{#if d.canApply}}
+                          <button type="button" class="res-btn apply" data-action="resultApply" data-index="{{d.index}}" data-tooltip="{{localize 'SWFG.Result.Apply'}}"><i class="fa-solid fa-check"></i> {{localize "SWFG.Result.ApplyShort"}}</button>
+                        {{/if}}
+                      </span>
+                    {{/each}}
+                  </span>
+                {{/if}}
               </li>
 {{/inline}}
   <header class="swfg-header">

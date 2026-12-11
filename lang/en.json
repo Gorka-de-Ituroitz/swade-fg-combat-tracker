@@ -49,7 +49,9 @@
     },
     "Notify": {
       "NoTokens": "No tokens selected.",
-      "WrongSystem": "SWADE – FG-style Combat Tracker only works with the SWADE system."
+      "WrongSystem": "SWADE – FG-style Combat Tracker only works with the SWADE system.",
+      "NoTargetToken": "That combatant has no token in the current scene.",
+      "OpenChat": "Can't find the card in the chat; use the button on the Better Rolls card itself."
     },
     "Keybinding": {
       "Toggle": "Open/close the FG-style tracker"
@@ -134,7 +136,8 @@
     },
     "Fav": {
       "ShowCard": "Open the roll (Better Rolls 2 / SWADE Tools / system)",
-      "Activate": "Activate"
+      "Activate": "Activate",
+      "DragHint": "Drag onto another combatant or its token on the map to attack it (with Better Rolls 2, like Ctrl+click: attack and damage)"
     },
     "CardViewer": {
       "Title": "Action card",
@@ -149,6 +152,12 @@
     "Menu": {
       "ShowInChat": "Show in chat",
       "ToggleFavorite": "Toggle favourite"
+    },
+    "Result": {
+      "TraitBenny": "Reroll the attack with a Benny",
+      "DamageBenny": "Reroll damage with a Benny",
+      "Apply": "Apply damage to the target",
+      "ApplyShort": "Apply"
     }
   }
 }

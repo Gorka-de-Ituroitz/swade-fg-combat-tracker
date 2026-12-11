@@ -24,6 +24,7 @@ export function br2Api() {
     createSkillCard: b.createSkillCard ?? b.create_skill_card,
     rollSkill: b.rollSkill ?? b.roll_skill,
     getActionFromClick: b.getActionFromClick ?? b.get_action_from_click,
+    createDamageCard: b.createDamageCard ?? b.create_damage_card,
     dialog: b.dialog
   };
   return typeof api.createItemCard === "function" ? api : null;
@@ -100,9 +101,32 @@ export async function rollFavorite(combatant, item, key, event) {
   return rollWithSystem(actor, item, key, event);
 }
 
+/**
+ * Ataque arrastrado sobre un objetivo (el objetivo ya está marcado).
+ * Con Better Rolls 2 se comporta como Ctrl+clic en la hoja: usa la acción que el DJ tenga
+ * configurada para Ctrl+clic en BR2 (normalmente tirada de ataque y daño).
+ * Con SWADE Tools abre su diálogo de ataque; con el sistema, tira el ataque.
+ */
+export async function attackWith(combatant, item, key) {
+  const actor = combatant.actor;
+  if (!actor || !item) return;
+  const additional = item.system?.actions?.additional?.[key];
+  // Arrastrar el nombre o el botón de daño = ataque principal
+  if (!additional && (key === "card" || key === "damage" || !key)) key = item.type === "skill" ? "skill" : "formula";
+  const engine = rollEngine();
+  const ctrlEvent = { ctrlKey: true, shiftKey: false, altKey: false, metaKey: false };
+  try {
+    if (engine === "br2") return await rollWithBR2(combatant, item, key, additional, ctrlEvent, { forceRoll: true });
+    if (engine === "swadetools") return await rollWithSwadeTools(actor, item, key, additional, ctrlEvent);
+  } catch (err) {
+    console.error(`${MODULE_ID} | Error en el ataque arrastrado con ${engine}; uso el sistema`, err);
+  }
+  return rollWithSystem(actor, item, key, ctrlEvent);
+}
+
 /* -------------------------------------------------------------------- */
 
-async function rollWithBR2(combatant, item, key, additional, event) {
+async function rollWithBR2(combatant, item, key, additional, event, { forceRoll = false } = {}) {
   const actor = combatant.actor;
   const origin = combatant.token?.object ?? actor;
   const br = br2Api();
@@ -112,6 +136,8 @@ async function rollWithBR2(combatant, item, key, additional, event) {
 
   let action = br.getActionFromClick?.(event) ?? "card";
   if (!action || action === "system") action = "card";
+  // Ataque arrastrado: si el Ctrl+clic de BR2 solo muestra la tarjeta, al menos tira el ataque
+  if (forceRoll && !action.includes("trait") && !action.includes("dialog")) action = "trait";
 
   if (item.type === "skill") {
     const brCard = await br.createSkillCard(origin, item.id);

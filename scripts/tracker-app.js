@@ -2,6 +2,8 @@ import { MODULE_ID, setting, applyTheme, cardData, cardHolder } from "./helpers.
 import { CardViewer } from "./card-viewer.js";
 import { rollFavorite, rollEngine } from "./rolls.js";
 import { createContextMenus } from "./context-menus.js";
+import { attackWith, br2Api } from "./rolls.js";
+import { setSingleTarget, tokenAtPoint, parseBR2Result, clickInChat, applyDamage } from "./attack.js";
 
 export { MODULE_ID };
 
@@ -65,7 +67,10 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       unfollow: FGCombatTracker.#onUnfollow,
       deleteEffect: FGCombatTracker.#onDeleteEffect,
       itemCard: FGCombatTracker.#onItemCard,
-      itemAction: FGCombatTracker.#onItemAction
+      itemAction: FGCombatTracker.#onItemAction,
+      resultTraitBenny: FGCombatTracker.#onResultTraitBenny,
+      resultDamageBenny: FGCombatTracker.#onResultDamageBenny,
+      resultApply: FGCombatTracker.#onResultApply
     }
   };
 
@@ -78,6 +83,54 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Filas desplegadas (ids de combatiente) */
   #expanded = new Set();
+
+  /** Última tirada de BR2 hecha desde el tracker para cada combatiente y objeto: "cId:itemId" → { messageId, brCard } */
+  #lastRolls = new Map();
+
+  /** Guarda la tirada (si es una tarjeta de Better Rolls 2) para mostrar sus botones en la fila */
+  recordRoll(combatant, item, result) {
+    const messageId = result?.message?.id;
+    if (!combatant || !item || !messageId) return;
+    this.#lastRolls.set(`${combatant.id}:${item.id}`, { messageId, brCard: result });
+    if (this.rendered) this.render();
+  }
+
+  /** ¿Es uno de los mensajes cuyos botones se muestran? (para refrescar al actualizarse) */
+  tracksMessage(messageId) {
+    for (const r of this.#lastRolls.values()) if (r.messageId === messageId) return true;
+    return false;
+  }
+
+  /** Borra los resultados de un combatiente (al empezar su turno) */
+  clearRolls(combatantId) {
+    if (!combatantId) return;
+    for (const key of [...this.#lastRolls.keys()]) if (key.startsWith(`${combatantId}:`)) this.#lastRolls.delete(key);
+  }
+
+  /**
+   * Ataque arrastrado: marca el token como objetivo y tira el ataque (con BR2, como Ctrl+clic).
+   * @param {object} data  { combatantId, itemId, key } del arrastre
+   * @param {Token} token  token objetivo (en el lienzo)
+   */
+  async performAttack(data, token) {
+    const attacker = this.combat?.combatants.get(data.combatantId);
+    const item = attacker?.actor?.items.get(data.itemId);
+    if (!attacker?.isOwner || !item) return;
+    if (!token) {
+      ui.notifications.warn(game.i18n.localize("SWFG.Notify.NoTargetToken"));
+      return;
+    }
+    setSingleTarget(token);
+    const result = await attackWith(attacker, item, data.key);
+    this.recordRoll(attacker, item, result);
+  }
+
+  /** Suelta sobre el lienzo: ataque al token que haya bajo el ratón */
+  async handleCanvasDrop(data) {
+    const token = tokenAtPoint(data.x, data.y);
+    if (!token) return;
+    await this.performAttack(data, token);
+  }
 
   /** Último combatiente desplegado automáticamente por el cambio de turno */
   #autoExpandedId = null;
@@ -201,7 +254,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
         toughnessTooltip: tip(() => actor.getPTTooltip?.("toughness")),
         armorTooltip: tip(() => actor.getArmorTooltip?.())
       };
-      if (editable) powers = this.#preparePowers(actor);
+      if (editable) powers = this.#preparePowers(actor, c.id);
     }
 
     const favMode = setting("favoritesMode"); // always | active | expanded | never
@@ -209,7 +262,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       editable &&
       actor &&
       (favMode === "always" || (favMode === "active" && (active || expanded)) || (favMode === "expanded" && expanded));
-    const favorites = showFavs ? this.#prepareFavorites(actor) : [];
+    const favorites = showFavs ? this.#prepareFavorites(actor, c.id) : [];
 
     const holder = cardHolder(c);
     const hasCard = holder.initiative != null && holder.cardValue != null;
@@ -256,7 +309,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
    *  - en PNJ, además, todo lo que su hoja enseña en "Gear"/"Powers" (armas y poderes),
    *    porque en la hoja de PNJ esos objetos no necesitan estrella.
    */
-  #prepareFavorites(actor) {
+  #prepareFavorites(actor, combatantId) {
     const types = setting("favoriteTypes").split(",").map((s) => s.trim()).filter(Boolean);
     const allTypes = !types.length || types.includes("all");
     const npcTypes = actor.type === "npc" ? setting("npcAttackTypes").split(",").map((s) => s.trim()).filter(Boolean) : [];
@@ -269,15 +322,15 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       })
       .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name));
 
-    return items.map((item) => this.#itemEntry(item, actor));
+    return items.map((item) => this.#itemEntry(item, actor, { combatantId }));
   }
 
   /** Lista de poderes del actor para la parte desplegable, con las reservas de PP */
-  #preparePowers(actor) {
+  #preparePowers(actor, combatantId) {
     const powers = actor.items
       .filter((i) => i.type === "power" && !i.system?.hidden)
       .sort((a, b) => (a.system.arcane || "").localeCompare(b.system.arcane || "") || (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name))
-      .map((item) => this.#itemEntry(item, actor, { pool: false }));
+      .map((item) => this.#itemEntry(item, actor, { pool: false, combatantId }));
     const pools = [];
     const noPP = (() => {
       try {
@@ -296,7 +349,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** Datos de un objeto con sus botones de tirada (como en su tarjeta de la hoja) */
-  #itemEntry(item, actor, { pool = true } = {}) {
+  #itemEntry(item, actor, { pool = true, combatantId = null } = {}) {
     {
       const sys = item.system;
       const actions = [];
@@ -329,7 +382,20 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
         counter = `${sys.charges.default.value}/${sys.charges.default.max}`;
       }
 
-      return { id: item.id, name: item.name, img: item.img, type: item.type, counter, actions };
+      // Resultado de la última tirada de BR2 hecha desde el tracker (botones a la derecha)
+      let result = null;
+      const last = combatantId ? this.#lastRolls.get(`${combatantId}:${item.id}`) : null;
+      if (last) {
+        const message = game.messages.get(last.messageId);
+        if (!message) this.#lastRolls.delete(`${combatantId}:${item.id}`);
+        else {
+          result = parseBR2Result(message);
+          if (result) result.messageId = last.messageId;
+        }
+      }
+      const canAttack = actions.some((a) => a.kind === "trait") || item.type === "skill";
+
+      return { id: item.id, name: item.name, img: item.img, type: item.type, counter, actions, result, draggable: canAttack };
     }
   }
 
@@ -399,30 +465,51 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#changeBenny(c, +1);
       });
 
+      // Arrastrar la fila (DJ) para agrupar
       if (game.user.isGM) {
         row.addEventListener("dragstart", (ev) => {
+          if (ev.target.closest?.(".fav")) return; // es un ataque, lo gestiona su propio listener
           ev.dataTransfer.setData("text/plain", JSON.stringify({ type: "swfg-combatant", id: c.id }));
         });
-        row.addEventListener("dragover", (ev) => {
-          ev.preventDefault();
-          row.classList.add("drop-target");
-        });
-        row.addEventListener("dragleave", () => row.classList.remove("drop-target"));
-        row.addEventListener("drop", async (ev) => {
-          ev.preventDefault();
-          row.classList.remove("drop-target");
-          let data;
-          try {
-            data = JSON.parse(ev.dataTransfer.getData("text/plain"));
-          } catch {
-            return;
-          }
-          if (data?.type !== "swfg-combatant" || data.id === c.id) return;
-          const follower = this.combat.combatants.get(data.id);
-          const leader = c.group && !c.isGroupLeader ? c.groupLeader ?? c : c;
-          if (follower && follower.id !== leader.id) await follower.follow(leader);
-        });
       }
+
+      // Arrastrar un ataque (favorito o poder) sobre otra fila o sobre un token del mapa
+      for (const fav of row.querySelectorAll(".fav[draggable='true']")) {
+        fav.addEventListener("dragstart", (ev) => {
+          ev.stopPropagation();
+          const key = ev.target.closest?.("[data-key]")?.dataset.key ?? "card";
+          const data = { type: "swfg-attack", combatantId: c.id, itemId: fav.dataset.itemId, key };
+          ev.dataTransfer.setData("text/plain", JSON.stringify(data));
+          ev.dataTransfer.effectAllowed = "copy";
+          html.classList.add("swfg-dragging-attack");
+        });
+        fav.addEventListener("dragend", () => html.classList.remove("swfg-dragging-attack"));
+      }
+
+      row.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        row.classList.add("drop-target");
+      });
+      row.addEventListener("dragleave", () => row.classList.remove("drop-target"));
+      row.addEventListener("drop", async (ev) => {
+        ev.preventDefault();
+        row.classList.remove("drop-target");
+        html.classList.remove("swfg-dragging-attack");
+        let data;
+        try {
+          data = JSON.parse(ev.dataTransfer.getData("text/plain"));
+        } catch {
+          return;
+        }
+        if (data?.type === "swfg-attack") {
+          if (data.combatantId === c.id) return;
+          return this.performAttack(data, c.token?.object ?? null);
+        }
+        if (data?.type !== "swfg-combatant" || data.id === c.id || !game.user.isGM) return;
+        const follower = this.combat.combatants.get(data.id);
+        const leader = c.group && !c.isGroupLeader ? c.groupLeader ?? c : c;
+        if (follower && follower.id !== leader.id) await follower.follow(leader);
+      });
     }
 
     html.querySelector("[data-action='gmBenny']")?.addEventListener("contextmenu", (ev) => {
@@ -619,7 +706,9 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     const c = this.#getCombatant(target);
     const item = c?.actor?.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!item || !c.isOwner) return;
-    return rollFavorite(c, item, item.type === "skill" ? "skill" : "card", event);
+    const result = await rollFavorite(c, item, item.type === "skill" ? "skill" : "card", event);
+    this.recordRoll(c, item, result);
+    return result;
   }
 
   /** Botones de tirada del favorito */
@@ -627,7 +716,48 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     const c = this.#getCombatant(target);
     const item = c?.actor?.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (!item || !c.isOwner) return;
-    return rollFavorite(c, item, target.dataset.key, event);
+    const result = await rollFavorite(c, item, target.dataset.key, event);
+    this.recordRoll(c, item, result);
+    return result;
+  }
+
+  /* ---------- Botones del resultado (Better Rolls 2) ---------- */
+
+  #resultContext(target) {
+    const c = this.#getCombatant(target);
+    const itemId = target.closest("[data-item-id]")?.dataset.itemId;
+    const item = c?.actor?.items.get(itemId);
+    const last = c && item ? this.#lastRolls.get(`${c.id}:${item.id}`) : null;
+    const message = last ? game.messages.get(last.messageId) : null;
+    return { c, item, last, message };
+  }
+
+  /** Repetir la tirada de ataque gastando un Benny (el botón de la tarjeta de BR2) */
+  static async #onResultTraitBenny(event, target) {
+    const { c, last, message } = this.#resultContext(target);
+    if (!c?.isOwner || !message) return;
+    if (clickInChat(message.id, ".brsw-roll-button.roll-bennie-button")) return;
+    // Si el mensaje no está en el chat, usa la API con la tarjeta guardada
+    const br = br2Api();
+    if (br?.rollItem && last.brCard) return br.rollItem(last.brCard, "", true, false);
+    ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChat"));
+  }
+
+  /** Repetir el daño gastando un Benny */
+  static async #onResultDamageBenny(event, target) {
+    const { c, message } = this.#resultContext(target);
+    if (!c?.isOwner || !message) return;
+    const index = Number(target.dataset.index) || 0;
+    if (!clickInChat(message.id, ".brsw-damage-bennie-button", index)) ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChat"));
+  }
+
+  /** Aplicar el daño al objetivo (lo mismo que el botón ✓ de la tarjeta de BR2) */
+  static async #onResultApply(event, target) {
+    const { c, item, message } = this.#resultContext(target);
+    if (!game.user.isGM || !message) return;
+    const result = parseBR2Result(message);
+    const entry = result?.damage?.[Number(target.dataset.index) || 0];
+    if (entry?.canApply) await applyDamage(entry, c.actor, item);
   }
 }
 

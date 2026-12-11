@@ -360,6 +360,28 @@
 .swade-fg-tracker .fav-btn.damage { border-color: var(--swfg-wound); }
 .swade-fg-tracker .fav-btn i { margin-right: 2px; }
 
+/* Arrastrar ataques y resultado de Better Rolls 2 */
+.swade-fg-tracker .fav[draggable="true"] { cursor: grab; }
+.swade-fg-tracker .fav[draggable="true"]:active { cursor: grabbing; }
+.swade-fg-tracker .fav-grip { color: var(--swfg-muted); opacity: 0.6; margin-left: 2px; }
+.swade-fg-tracker.swfg-dragging-attack .swfg-row { outline: 1px dashed var(--swfg-danger); }
+.swade-fg-tracker.swfg-dragging-attack .swfg-row.drop-target { outline: 2px solid var(--swfg-danger); box-shadow: 0 0 8px var(--swfg-danger); }
+.swade-fg-tracker .fav-result { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
+.swade-fg-tracker .res-damage {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px;
+  border: 1px solid var(--swfg-border); border-radius: var(--swfg-radius); background: var(--swfg-fav-bg);
+}
+.swade-fg-tracker .res-target { font-size: 0.8em; color: var(--swfg-muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swade-fg-tracker .res-text { font-weight: bold; font-size: 0.85em; }
+.swade-fg-tracker .res-btn {
+  width: auto; height: 22px; line-height: 20px; padding: 0 6px; font-size: 0.8em; font-family: var(--swfg-font);
+  background: var(--swfg-btn); color: var(--swfg-btn-ink); border: 1px solid var(--swfg-border); border-radius: var(--swfg-radius);
+}
+.swade-fg-tracker .res-btn i + i { margin-left: 2px; }
+.swade-fg-tracker .res-btn:hover { background: var(--swfg-btn-hover); border-color: var(--swfg-accent); }
+.swade-fg-tracker .res-btn.benny { border-color: #c9a227; }
+.swade-fg-tracker .res-btn.apply { background: var(--swfg-active); color: #fff; border-color: var(--swfg-active); }
+
 /* Poderes en la parte desplegable */
 .swade-fg-tracker .swfg-details .powers { margin-bottom: 6px; }
 .swade-fg-tracker .swfg-details .powers h4 {

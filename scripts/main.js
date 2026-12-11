@@ -236,6 +236,26 @@ Hooks.on("updateCombat", (combat, changed) => {
   api.open();
 });
 
+/* Soltar un ataque del tracker sobre un token del mapa */
+Hooks.on("dropCanvasData", (canvasRef, data) => {
+  if (data?.type !== "swfg-attack") return;
+  getApp().handleCanvasDrop(data);
+  return false;
+});
+
+/* Refrescar los botones de resultado cuando BR2 actualiza su tarjeta */
+for (const hook of ["updateChatMessage", "deleteChatMessage"]) {
+  Hooks.on(hook, (message) => {
+    if (app?.rendered && app.tracksMessage(message.id)) rerender();
+  });
+}
+
+/* Al empezar el turno de un combatiente se limpian los resultados de su turno anterior */
+Hooks.on("updateCombat", (combat, changed) => {
+  if (!("turn" in changed) && !("round" in changed)) return;
+  if (combat.started) app?.clearRolls(combat.combatant?.id);
+});
+
 /* Desplegar automáticamente al combatiente que actúa (y replegar al anterior) */
 Hooks.on("updateCombat", (combat, changed) => {
   if (game.system.id !== "swade") return;
