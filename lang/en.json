@@ -51,7 +51,8 @@
       "NoTokens": "No tokens selected.",
       "WrongSystem": "SWADE – FG-style Combat Tracker only works with the SWADE system.",
       "NoTargetToken": "That combatant has no token in the current scene.",
-      "OpenChat": "Can't find the card in the chat; use the button on the Better Rolls card itself."
+      "OpenChat": "Can't find the card in the chat; use the button on the Better Rolls card itself.",
+      "OpenChatST": "Can't find the SWADE Tools card in the chat; use the button on the card itself."
     },
     "Keybinding": {
       "Toggle": "Open/close the FG-style tracker"
@@ -177,7 +178,10 @@
       "Target": "Target: {name}",
       "ApplyShaken": "Apply Shaken to target",
       "ApplyWound": "Apply 1 Wound to target",
-      "ApplyWounds": "Apply {n} Wounds to target"
+      "ApplyWounds": "Apply {n} Wounds to target",
+      "RollDamage": "Roll damage against {name}",
+      "RollDamageRaise": "Roll damage with raise against {name}",
+      "Soak": "Soak roll"
     },
     "Sidebar": {
       "ResizeHint": "Drag to widen the sidebar (double-click: default width)",

@@ -3,7 +3,7 @@ import { CardViewer } from "./card-viewer.js";
 import { rollFavorite, rollEngine } from "./rolls.js";
 import { createContextMenus } from "./context-menus.js";
 import { attackWith, br2Api } from "./rolls.js";
-import { setSingleTarget, tokenAtPoint, parseBR2Result, clickInChat, applyDamage } from "./attack.js";
+import { setSingleTarget, tokenAtPoint, parseBR2Result, clickInChat, applyDamage, parseSTResult, swadeToolsInfo } from "./attack.js";
 
 export { MODULE_ID };
 
@@ -71,7 +71,8 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       itemAction: FGCombatTracker.#onItemAction,
       resultTraitBenny: FGCombatTracker.#onResultTraitBenny,
       resultDamageBenny: FGCombatTracker.#onResultDamageBenny,
-      resultApply: FGCombatTracker.#onResultApply
+      resultApply: FGCombatTracker.#onResultApply,
+      resultST: FGCombatTracker.#onResultST
     }
   };
 
@@ -92,13 +93,40 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
   recordRoll(combatant, item, result) {
     const messageId = result?.message?.id;
     if (!combatant || !item || !messageId) return;
-    this.#lastRolls.set(`${combatant.id}:${item.id}`, { messageId, brCard: result });
+    this.#lastRolls.set(`${combatant.id}:${item.id}`, { engine: "br2", messageId, brCard: result });
     if (this.rendered) this.render();
+  }
+
+  /**
+   * Mensaje nuevo de SWADE Tools: si es la tirada de un objeto de un combatiente de este combate,
+   * lo guarda como su último ataque (rolltype "skill") o su último daño (rolltype "damage").
+   * Recoge también las tiradas hechas desde la hoja.
+   */
+  recordSwadeToolsMessage(message) {
+    const info = swadeToolsInfo(message);
+    const combat = this.combat;
+    if (!info || !combat) return false;
+    const speaker = message.speaker ?? {};
+    const c =
+      (speaker.token && combat.combatants.find((cb) => cb.tokenId === speaker.token)) ||
+      combat.combatants.find((cb) => cb.actorId === info.actorId && (!speaker.token || cb.tokenId === speaker.token)) ||
+      combat.combatants.find((cb) => cb.actorId === info.actorId);
+    if (!c?.actor?.items.get(info.itemId)) return false;
+    const key = `${c.id}:${info.itemId}`;
+    const prev = this.#lastRolls.get(key);
+    const entry = prev?.engine === "st" ? { ...prev } : { engine: "st", attackId: null, damageId: null };
+    if (info.rolltype === "damage") entry.damageId = message.id;
+    else {
+      entry.attackId = message.id;
+      entry.damageId = null; // ataque nuevo: el daño anterior ya no corresponde
+    }
+    this.#lastRolls.set(key, entry);
+    return true;
   }
 
   /** ¿Es uno de los mensajes cuyos botones se muestran? (para refrescar al actualizarse) */
   tracksMessage(messageId) {
-    for (const r of this.#lastRolls.values()) if (r.messageId === messageId) return true;
+    for (const r of this.#lastRolls.values()) if ([r.messageId, r.attackId, r.damageId].includes(messageId)) return true;
     return false;
   }
 
@@ -393,7 +421,15 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       // Resultado de la última tirada de BR2 hecha desde el tracker (botones a la derecha)
       let result = null;
       const last = combatantId ? this.#lastRolls.get(`${combatantId}:${item.id}`) : null;
-      if (last) {
+      if (last?.engine === "st") {
+        if (last.attackId && !game.messages.get(last.attackId)) last.attackId = null;
+        if (last.damageId && !game.messages.get(last.damageId)) last.damageId = null;
+        if (!last.attackId && !last.damageId) this.#lastRolls.delete(`${combatantId}:${item.id}`);
+        else {
+          result = parseSTResult(last.attackId, last.damageId);
+          if (result) result.thumbs = setting("resultTokenThumb");
+        }
+      } else if (last) {
         const message = game.messages.get(last.messageId);
         if (!message) this.#lastRolls.delete(`${combatantId}:${item.id}`);
         else {
@@ -765,6 +801,18 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!c?.isOwner || !message) return;
     const index = Number(target.dataset.index) || 0;
     if (!clickInChat(message.id, ".brsw-damage-bennie-button", index)) ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChat"));
+  }
+
+  /** Botones de SWADE Tools: pulsan el botón real del mensaje en el chat */
+  static async #onResultST(event, target) {
+    const { msg, sel, idx } = target.dataset;
+    if (!msg || !sel) return;
+    if (!clickInChat(msg, sel, Number(idx) || 0)) {
+      ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChatST"));
+      return;
+    }
+    // SWADE Tools desactiva o cambia sus botones al pulsarlos: refrescar la fila
+    setTimeout(() => this.rendered && this.render(), 300);
   }
 
   /** Aplicar el daño al objetivo (lo mismo que el botón ✓ de la tarjeta de BR2) */

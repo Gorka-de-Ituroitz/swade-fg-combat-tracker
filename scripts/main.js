@@ -339,6 +339,23 @@ Hooks.on("dropCanvasData", (canvasRef, data) => {
   return false;
 });
 
+/* SWADE Tools: recoger sus tiradas de objetos (ataque y daño) de los combatientes */
+Hooks.on("createChatMessage", (message) => {
+  if (!game.modules.get("swade-tools")?.active) return;
+  let any = false;
+  for (const a of allApps()) any = a.recordSwadeToolsMessage(message) || any;
+  if (any) refreshSoon();
+});
+
+/* SWADE Tools añade sus botones al dibujar el mensaje (y de forma asíncrona): refrescar después */
+const refreshSoon = () => {
+  setTimeout(rerender, 350);
+  setTimeout(rerender, 1200);
+};
+Hooks.on("renderChatMessageHTML", (message) => {
+  if (allApps().some((a) => a.rendered && a.tracksMessage(message.id))) refreshSoon();
+});
+
 /* Refrescar los botones de resultado cuando BR2 actualiza su tarjeta */
 for (const hook of ["updateChatMessage", "deleteChatMessage"]) {
   Hooks.on(hook, (message) => {

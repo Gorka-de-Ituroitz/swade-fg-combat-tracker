@@ -51,7 +51,8 @@
       "NoTokens": "No hay fichas seleccionadas.",
       "WrongSystem": "SWADE – Combat Tracker estilo FG solo funciona con el sistema SWADE.",
       "NoTargetToken": "Ese combatiente no tiene ficha en la escena actual.",
-      "OpenChat": "No encuentro la tarjeta en el chat; pulsa el botón directamente en la tarjeta de Better Rolls."
+      "OpenChat": "No encuentro la tarjeta en el chat; pulsa el botón directamente en la tarjeta de Better Rolls.",
+      "OpenChatST": "No encuentro la tarjeta de SWADE Tools en el chat; pulsa el botón directamente en ella."
     },
     "Keybinding": {
       "Toggle": "Abrir/cerrar el tracker estilo FG"
@@ -177,7 +178,10 @@
       "Target": "Objetivo: {name}",
       "ApplyShaken": "Aplicar Aturdido al objetivo",
       "ApplyWound": "Aplicar 1 herida al objetivo",
-      "ApplyWounds": "Aplicar {n} heridas al objetivo"
+      "ApplyWounds": "Aplicar {n} heridas al objetivo",
+      "RollDamage": "Tirar daño contra {name}",
+      "RollDamageRaise": "Tirar daño con aumento contra {name}",
+      "Soak": "Tirada de absorción"
     },
     "Sidebar": {
       "ResizeHint": "Arrastra para ensanchar la barra lateral (doble clic: ancho normal)",

@@ -18,6 +18,45 @@
                 {{#if draggable}}<i class="fa-solid fa-grip-vertical fav-grip" data-tooltip="{{localize 'SWFG.Fav.DragHint'}}"></i>{{/if}}
                 {{#if result}}
                   <span class="fav-result" data-message-id="{{result.messageId}}">
+                    {{#if result.st}}
+                      {{#if result.traitBenny}}
+                        <button type="button" class="res-btn benny" data-action="resultST" data-msg="{{result.traitBenny.msg}}" data-sel="{{result.traitBenny.sel}}" data-idx="{{result.traitBenny.idx}}" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
+                      {{/if}}
+                      {{#each result.rollDamage as |r|}}
+                        <span class="res-damage">
+                          {{#if (and ../result.thumbs r.targetImg)}}
+                            <img class="res-thumb" src="{{r.targetImg}}" alt="{{r.label}}" data-tooltip="{{r.targetTooltip}}">
+                          {{else if r.label}}
+                            <span class="res-target" data-tooltip="{{r.targetTooltip}}">{{r.label}}</span>
+                          {{/if}}
+                          <button type="button" class="res-btn roll-damage {{#if r.raise}}raise{{/if}}" data-action="resultST" data-msg="{{r.msg}}" data-sel="{{r.sel}}" data-idx="{{r.idx}}" data-tooltip="{{r.tooltip}}"><i class="fa-solid fa-droplet"></i>{{#if r.raise}}<i class="fa-solid fa-plus"></i>{{/if}}</button>
+                        </span>
+                      {{/each}}
+                      {{#if result.damageBenny}}
+                        <button type="button" class="res-btn benny" data-action="resultST" data-msg="{{result.damageBenny.msg}}" data-sel="{{result.damageBenny.sel}}" data-idx="{{result.damageBenny.idx}}" data-tooltip="{{localize 'SWFG.Result.DamageBenny'}}"><i class="fa-solid fa-droplet"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
+                      {{/if}}
+                      {{#each result.damage as |d|}}
+                        <span class="res-damage">
+                          {{#if (and ../result.thumbs d.targetImg)}}
+                            <img class="res-thumb" src="{{d.targetImg}}" alt="{{d.label}}" data-tooltip="{{d.targetTooltip}}">
+                          {{else if d.label}}
+                            <span class="res-target" data-tooltip="{{d.targetTooltip}}">{{d.label}}</span>
+                          {{/if}}
+                          {{#if d.text}}<span class="res-text">{{d.text}}</span>{{/if}}
+                          {{#if d.soak}}
+                            <button type="button" class="res-btn soak" data-action="resultST" data-msg="{{d.soak.msg}}" data-sel="{{d.soak.sel}}" data-idx="{{d.soak.idx}}" data-tooltip="{{localize 'SWFG.Result.Soak'}}"><i class="fa-solid fa-droplet-slash"></i></button>
+                          {{/if}}
+                          {{#if d.canApply}}
+                            <button type="button" class="res-btn apply apply-{{d.severity}}" data-action="resultST" data-msg="{{d.apply.msg}}" data-sel="{{d.apply.sel}}" data-idx="{{d.apply.idx}}" data-tooltip="{{d.applyTooltip}}">
+                              {{#if (eq d.severity "shaken")}}<i class="fa-solid fa-certificate"></i>{{/if}}
+                              {{#if (eq d.severity "wounds")}}<b>{{d.wounds}}</b>{{/if}}
+                              {{#if (or (eq d.severity "wound") (eq d.severity "wounds"))}}<i class="fa-solid fa-droplet"></i>{{/if}}
+                              <i class="fa-solid fa-check"></i>
+                            </button>
+                          {{/if}}
+                        </span>
+                      {{/each}}
+                    {{else}}
                     {{#if result.traitBenny}}
                       <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
                     {{/if}}
@@ -42,6 +81,7 @@
                         {{/if}}
                       </span>
                     {{/each}}
+                    {{/if}}
                   </span>
                 {{/if}}
               </li>

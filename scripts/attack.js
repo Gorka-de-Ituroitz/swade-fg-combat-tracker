@@ -128,3 +128,108 @@ export async function applyDamage(entry, actor, item) {
     console.error(`${MODULE_ID} | No se pudo aplicar el daño con Better Rolls 2`, err);
   }
 }
+
+/* ==================================================================== */
+/*  SWADE Tools                                                          */
+/* ==================================================================== */
+
+/**
+ * Elemento del mensaje ya dibujado en el chat. SWADE Tools añade sus botones al dibujarlo
+ * (hook renderChatMessageHTML), no al contenido guardado, así que hay que leer el chat en vivo.
+ */
+export function liveMessageElement(messageId) {
+  const roots = [ui.chat?.element, document.getElementById("chat"), document];
+  for (const root of roots) {
+    const el = root?.querySelector?.(`[data-message-id="${messageId}"]`);
+    if (el) return el;
+  }
+  return null;
+}
+
+/** Info del mensaje de SWADE Tools: { itemId, actorId, rolltype } o null si no es suyo */
+export function swadeToolsInfo(message) {
+  const f = message?.flags?.["swade-tools"];
+  if (!f?.itemroll) return null;
+  return { itemId: f.itemroll, actorId: f.useactor ?? message.speaker?.actor, rolltype: f.rolltype };
+}
+
+function tokenInfo(tokenId, fallbackName) {
+  const doc = tokenId ? canvas?.scene?.tokens?.get(tokenId) ?? game.scenes?.viewed?.tokens?.get(tokenId) : null;
+  const name = doc?.name || fallbackName || "";
+  return { name, img: doc?.texture?.src ?? null, tooltip: game.i18n.format("SWFG.Result.Target", { name }) };
+}
+
+function severityOf(raise) {
+  if (raise === null || raise === undefined || Number.isNaN(raise) || raise < 0) return null;
+  if (raise === 0) return "shaken";
+  return raise === 1 ? "wound" : "wounds";
+}
+
+function applyTooltipOf(severity, wounds) {
+  if (severity === "shaken") return game.i18n.localize("SWFG.Result.ApplyShaken");
+  if (severity === "wound") return game.i18n.localize("SWFG.Result.ApplyWound");
+  if (severity) return game.i18n.format("SWFG.Result.ApplyWounds", { n: wounds });
+  return "";
+}
+
+/**
+ * Botones de las últimas tiradas de SWADE Tools de un objeto (ataque y daño).
+ * Cada botón lleva { msg, sel, idx }: el mensaje, el selector y la posición del botón real del chat.
+ */
+export function parseSTResult(attackId, damageId) {
+  const result = { st: true, traitBenny: null, rollDamage: [], damage: [], damageBenny: null };
+
+  const atk = attackId ? liveMessageElement(attackId) : null;
+  if (atk) {
+    if (atk.querySelector(".swadetools-bennyrerroll")) result.traitBenny = { msg: attackId, sel: ".swadetools-bennyrerroll", idx: 0 };
+    [...atk.querySelectorAll("a.swadetools-rolldamage")].forEach((a, idx) => {
+      const raise = Number(a.dataset.swadetoolsRaise) || 0;
+      const name = text(a.closest(".swadetools-targetwrap")?.querySelector(".swadetools-targetname")).split(":")[0];
+      const t = tokenInfo(a.dataset.swadetoolsTargetid, name);
+      result.rollDamage.push({
+        msg: attackId,
+        sel: "a.swadetools-rolldamage",
+        idx,
+        raise: raise > 0,
+        label: t.name,
+        targetImg: t.img,
+        targetTooltip: t.tooltip,
+        tooltip: game.i18n.format(raise > 0 ? "SWFG.Result.RollDamageRaise" : "SWFG.Result.RollDamage", { name: t.name })
+      });
+    });
+  }
+
+  const dmg = damageId ? liveMessageElement(damageId) : null;
+  if (dmg) {
+    const message = game.messages.get(damageId);
+    const total = message?.rolls?.[0]?.total;
+    if (dmg.querySelector(".swadetools-bennyrerroll")) result.damageBenny = { msg: damageId, sel: ".swadetools-bennyrerroll", idx: 0 };
+    const applyLinks = [...dmg.querySelectorAll("a.swadetools-applydamage")];
+    const soakLinks = [...dmg.querySelectorAll("a.swadetools-soakdamage")];
+    for (const [idx, a] of applyLinks.entries()) {
+      const raise = Number(a.dataset.swadetoolsRaise);
+      const severity = severityOf(raise);
+      const wounds = raise > 0 ? raise : 0;
+      const wrap = a.closest(".swadetools-targetwrap");
+      const name = text(wrap?.querySelector(".swadetools-targetname")).split(":")[0];
+      const t = tokenInfo(a.dataset.swadetoolsTargetid, name);
+      const soak = wrap?.querySelector("a.swadetools-soakdamage");
+      result.damage.push({
+        index: idx,
+        label: t.name,
+        text: Number.isFinite(total) ? String(total) : "",
+        severity,
+        wounds,
+        targetImg: t.img,
+        targetTooltip: t.tooltip,
+        applyTooltip: applyTooltipOf(severity, wounds),
+        canApply: !!severity && game.user.isGM,
+        apply: { msg: damageId, sel: "a.swadetools-applydamage", idx },
+        soak: soak ? { msg: damageId, sel: "a.swadetools-soakdamage", idx: soakLinks.indexOf(soak) } : null
+      });
+    }
+  }
+
+  if (!result.traitBenny && !result.rollDamage.length && !result.damage.length && !result.damageBenny) return null;
+  return result;
+}
