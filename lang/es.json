@@ -134,6 +134,10 @@
       "SidebarResizable": {
         "Name": "Permitir ensanchar la barra lateral",
         "Hint": "Con el tracker en la barra lateral, añade un asa en su borde izquierdo para arrastrar y cambiar el ancho (doble clic: ancho normal). Se desactiva solo si ya usas un módulo que redimensiona la barra."
+      },
+      "ResultTokenThumb": {
+        "Name": "Miniatura del objetivo en los resultados",
+        "Hint": "En los resultados de daño junto al ataque, muestra la miniatura del token del objetivo en lugar de su nombre (el nombre aparece al pasar el ratón)."
       }
     },
     "GroupLeader": "Líder del grupo",
@@ -169,7 +173,11 @@
       "TraitBenny": "Repetir el ataque con un Benny",
       "DamageBenny": "Repetir el daño con un Benny",
       "Apply": "Aplicar el daño al objetivo",
-      "ApplyShort": "Aplicar"
+      "ApplyShort": "Aplicar",
+      "Target": "Objetivo: {name}",
+      "ApplyShaken": "Aplicar Agitado al objetivo",
+      "ApplyWound": "Aplicar 1 herida al objetivo",
+      "ApplyWounds": "Aplicar {n} heridas al objetivo"
     },
     "Sidebar": {
       "ResizeHint": "Arrastra para ensanchar la barra lateral (doble clic: ancho normal)",

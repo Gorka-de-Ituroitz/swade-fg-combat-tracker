@@ -134,6 +134,10 @@
       "SidebarResizable": {
         "Name": "Allow widening the sidebar",
         "Hint": "With the tracker in the sidebar, adds a handle on its left edge to drag its width (double-click: default width). Turns itself off if you already use a sidebar-resizing module."
+      },
+      "ResultTokenThumb": {
+        "Name": "Target thumbnail in results",
+        "Hint": "In the damage results next to the attack, shows the target token's thumbnail instead of its name (the name appears on hover)."
       }
     },
     "GroupLeader": "Group leader",
@@ -169,7 +173,11 @@
       "TraitBenny": "Reroll the attack with a Benny",
       "DamageBenny": "Reroll damage with a Benny",
       "Apply": "Apply damage to the target",
-      "ApplyShort": "Apply"
+      "ApplyShort": "Apply",
+      "Target": "Target: {name}",
+      "ApplyShaken": "Apply Shaken to target",
+      "ApplyWound": "Apply 1 Wound to target",
+      "ApplyWounds": "Apply {n} Wounds to target"
     },
     "Sidebar": {
       "ResizeHint": "Drag to widen the sidebar (double-click: default width)",

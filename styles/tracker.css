@@ -380,7 +380,19 @@
 .swade-fg-tracker .res-btn i + i { margin-left: 2px; }
 .swade-fg-tracker .res-btn:hover { background: var(--swfg-btn-hover); border-color: var(--swfg-accent); }
 .swade-fg-tracker .res-btn.benny { border-color: #c9a227; }
-.swade-fg-tracker .res-btn.apply { background: var(--swfg-active); color: #fff; border-color: var(--swfg-active); }
+.swade-fg-tracker .res-btn .benny-icon { width: 15px; height: 15px; border: none; vertical-align: -3px; margin-left: 2px; }
+.swade-fg-tracker .res-thumb {
+  width: 22px; height: 22px; object-fit: cover; border: 1px solid var(--swfg-border); border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25); cursor: help;
+}
+/* Aplicar daño: color según el resultado (Agitado / 1 herida / 2+ heridas) */
+.swade-fg-tracker .res-btn.apply { display: inline-flex; align-items: center; gap: 3px; font-weight: bold; }
+.swade-fg-tracker .res-btn.apply-shaken { background: #f8e71c; color: #000; border-color: #b8a800; }
+.swade-fg-tracker .res-btn.apply-wound { background: #fd0e35; color: #fff; border-color: #a8001c; }
+.swade-fg-tracker .res-btn.apply-wounds { background: #911c1b; color: #fff; border-color: #5a0f0f; }
+.swade-fg-tracker .res-btn.apply-shaken:hover { background: #fff04d; }
+.swade-fg-tracker .res-btn.apply-wound:hover { background: #ff3d5c; }
+.swade-fg-tracker .res-btn.apply-wounds:hover { background: #b02523; }
 
 /* Poderes en la parte desplegable */
 .swade-fg-tracker .swfg-details .powers { margin-bottom: 6px; }

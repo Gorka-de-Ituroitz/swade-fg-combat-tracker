@@ -398,7 +398,10 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!message) this.#lastRolls.delete(`${combatantId}:${item.id}`);
         else {
           result = parseBR2Result(message);
-          if (result) result.messageId = last.messageId;
+          if (result) {
+            result.messageId = last.messageId;
+            result.thumbs = setting("resultTokenThumb");
+          }
         }
       }
       const canAttack = actions.some((a) => a.kind === "trait") || item.type === "skill";

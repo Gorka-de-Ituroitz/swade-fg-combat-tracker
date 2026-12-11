@@ -35,7 +35,7 @@ jobs:
              module.json > module.tmp && mv module.tmp module.json
 
       - name: Crear module.zip
-        run: zip -r module.zip module.json scripts styles templates lang README.md LICENSE
+        run: zip -r module.zip module.json scripts styles templates lang assets README.md LICENSE
 
       - name: Adjuntar a la release
         uses: softprops/action-gh-release@v2

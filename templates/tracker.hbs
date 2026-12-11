@@ -19,17 +19,26 @@
                 {{#if result}}
                   <span class="fav-result" data-message-id="{{result.messageId}}">
                     {{#if result.traitBenny}}
-                      <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><i class="fa-solid fa-coins"></i></button>
+                      <button type="button" class="res-btn benny" data-action="resultTraitBenny" data-tooltip="{{localize 'SWFG.Result.TraitBenny'}}"><i class="fa-solid fa-dice-d20"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
                     {{/if}}
                     {{#each result.damage as |d|}}
                       <span class="res-damage">
-                        {{#if d.label}}<span class="res-target">{{d.label}}</span>{{/if}}
+                        {{#if (and ../result.thumbs d.targetImg)}}
+                          <img class="res-thumb" src="{{d.targetImg}}" alt="{{d.targetName}}" data-tooltip="{{d.targetTooltip}}">
+                        {{else if d.label}}
+                          <span class="res-target" data-tooltip="{{d.targetTooltip}}">{{d.label}}</span>
+                        {{/if}}
                         {{#if d.text}}<span class="res-text">{{d.text}}</span>{{/if}}
                         {{#if d.canBenny}}
-                          <button type="button" class="res-btn benny" data-action="resultDamageBenny" data-index="{{d.index}}" data-tooltip="{{localize 'SWFG.Result.DamageBenny'}}"><i class="fa-solid fa-droplet"></i><i class="fa-solid fa-coins"></i></button>
+                          <button type="button" class="res-btn benny" data-action="resultDamageBenny" data-index="{{d.index}}" data-tooltip="{{localize 'SWFG.Result.DamageBenny'}}"><i class="fa-solid fa-droplet"></i><img class="benny-icon" src="modules/swade-fg-combat-tracker/assets/benny.webp" alt="Benny"></button>
                         {{/if}}
                         {{#if d.canApply}}
-                          <button type="button" class="res-btn apply" data-action="resultApply" data-index="{{d.index}}" data-tooltip="{{localize 'SWFG.Result.Apply'}}"><i class="fa-solid fa-check"></i> {{localize "SWFG.Result.ApplyShort"}}</button>
+                          <button type="button" class="res-btn apply apply-{{d.severity}}" data-action="resultApply" data-index="{{d.index}}" data-tooltip="{{d.applyTooltip}}">
+                            {{#if (eq d.severity "shaken")}}<i class="fa-solid fa-certificate"></i>{{/if}}
+                            {{#if (eq d.severity "wounds")}}<b>{{d.wounds}}</b>{{/if}}
+                            {{#if (or (eq d.severity "wound") (eq d.severity "wounds"))}}<i class="fa-solid fa-droplet"></i>{{/if}}
+                            <i class="fa-solid fa-check"></i>
+                          </button>
                         {{/if}}
                       </span>
                     {{/each}}

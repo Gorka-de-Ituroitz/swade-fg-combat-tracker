@@ -70,7 +70,23 @@ export function parseBR2Result(message) {
       [...row.querySelectorAll(".brsw-damage-roll")].map(text).filter(Boolean).join(" / ");
     const target = apply?.dataset.target || apply?.dataset.token || "";
     const dmg = apply?.dataset.damage ?? "";
+    // Mismo cálculo que BR2 (calculate_damage_results): >0 y <4 Agitado; 4-7 una herida; 8+ una por cada 4
+    const value = Number(dmg) || 0;
+    const wounds = value >= 4 ? Math.floor(value / 4) : 0;
+    const severity = value <= 0 ? null : wounds === 0 ? "shaken" : wounds === 1 ? "wound" : "wounds";
+    const tokenDoc = target ? canvas?.scene?.tokens?.get(target) ?? game.scenes?.viewed?.tokens?.get(target) : null;
+    const targetName = tokenDoc?.name || label;
+    let applyTooltip = "";
+    if (severity === "shaken") applyTooltip = game.i18n.localize("SWFG.Result.ApplyShaken");
+    else if (severity === "wound") applyTooltip = game.i18n.localize("SWFG.Result.ApplyWound");
+    else if (severity) applyTooltip = game.i18n.format("SWFG.Result.ApplyWounds", { n: wounds });
     return {
+      severity,
+      wounds,
+      targetName,
+      targetImg: tokenDoc?.texture?.src ?? null,
+      targetTooltip: game.i18n.format("SWFG.Result.Target", { name: targetName }),
+      applyTooltip,
       index,
       label,
       text: dmgText,

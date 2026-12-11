@@ -193,6 +193,16 @@ Hooks.once("init", () => {
     onChange: () => renderAll()
   });
 
+  game.settings.register(MODULE_ID, "resultTokenThumb", {
+    name: "SWFG.Settings.ResultTokenThumb.Name",
+    hint: "SWFG.Settings.ResultTokenThumb.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => renderAll()
+  });
+
   game.settings.register(MODULE_ID, "replaceSidebar", {
     name: "SWFG.Settings.ReplaceSidebar.Name",
     hint: "SWFG.Settings.ReplaceSidebar.Hint",
