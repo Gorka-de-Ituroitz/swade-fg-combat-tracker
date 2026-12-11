@@ -139,6 +139,10 @@
       "ResultTokenThumb": {
         "Name": "Miniatura del objetivo en los resultados",
         "Hint": "En los resultados de daño junto al ataque, muestra la miniatura del token del objetivo en lugar de su nombre (el nombre aparece al pasar el ratón)."
+      },
+      "StAutoRoll": {
+        "Name": "SWADE Tools: tirar directamente al arrastrar un ataque",
+        "Hint": "Al arrastrar un ataque sobre un combatiente o su ficha, pulsa directamente el botón de la habilidad (Shooting, Fighting…) del diálogo de SWADE Tools, con los modificadores por defecto. Si arrastras una acción concreta (por ejemplo, cadencia 2), pulsa la de esa acción."
       }
     },
     "GroupLeader": "Líder del grupo",

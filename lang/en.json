@@ -139,6 +139,10 @@
       "ResultTokenThumb": {
         "Name": "Target thumbnail in results",
         "Hint": "In the damage results next to the attack, shows the target token's thumbnail instead of its name (the name appears on hover)."
+      },
+      "StAutoRoll": {
+        "Name": "SWADE Tools: roll directly when dragging an attack",
+        "Hint": "When dragging an attack onto a combatant or its token, clicks the skill button (Shooting, Fighting…) of the SWADE Tools dialog straight away, with default modifiers. If you drag a specific action (e.g. RoF 2), it clicks that action's button."
       }
     },
     "GroupLeader": "Group leader",

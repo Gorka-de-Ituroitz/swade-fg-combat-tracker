@@ -66,6 +66,25 @@ function swadeToolsHandlesItem(item) {
   return false;
 }
 
+/**
+ * Espera a que se abra el diálogo de ataque de SWADE Tools de este objeto y pulsa su botón.
+ * SWADE Tools usa un Dialog de la API v1 (hook renderDialog); sus botones llevan data-button:
+ * "mainSkill" para la habilidad del arma o poder, o el id de la acción adicional.
+ */
+function autoClickSwadeToolsDialog(item, buttonKey) {
+  const hookId = Hooks.on("renderDialog", (dialog, html) => {
+    const root = html instanceof HTMLElement ? html : html?.[0];
+    if (!root || dialog.title !== item.name) return;
+    const button = root.querySelector(`[data-button="${buttonKey}"]`) ?? root.querySelector('[data-button="mainSkill"]');
+    if (!button) return;
+    Hooks.off("renderDialog", hookId);
+    // Después de que el diálogo termine de activar sus controles
+    setTimeout(() => button.click(), 50);
+  });
+  // Si el diálogo no llega a abrirse, no dejar el hook colgado
+  setTimeout(() => Hooks.off("renderDialog", hookId), 10000);
+}
+
 async function importSwadeTools(path) {
   const url = foundry.utils.getRoute(`modules/${ST_ID}/scripts/${path}`);
   return (await import(url)).default;
@@ -117,7 +136,13 @@ export async function attackWith(combatant, item, key) {
   const ctrlEvent = { ctrlKey: true, shiftKey: false, altKey: false, metaKey: false };
   try {
     if (engine === "br2") return await rollWithBR2(combatant, item, key, additional, ctrlEvent, { forceRoll: true });
-    if (engine === "swadetools") return await rollWithSwadeTools(actor, item, key, additional, ctrlEvent);
+    if (engine === "swadetools") {
+      // Ajuste: pulsar directamente el botón de la habilidad (Shooting, Fighting…) del diálogo de SWADE Tools
+      if (setting("stAutoRoll") && swadeToolsHandlesItem(item) && !additional?.type?.match(/^(macro|damage)$/)) {
+        autoClickSwadeToolsDialog(item, additional ? key : "mainSkill");
+      }
+      return await rollWithSwadeTools(actor, item, key, additional, ctrlEvent);
+    }
   } catch (err) {
     console.error(`${MODULE_ID} | Error en el ataque arrastrado con ${engine}; uso el sistema`, err);
   }
