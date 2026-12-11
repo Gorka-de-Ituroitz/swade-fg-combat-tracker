@@ -181,12 +181,22 @@ export function parseSTResult(attackId, damageId) {
 
   const atk = attackId ? liveMessageElement(attackId) : null;
   if (atk) {
+    // Total del ataque: el que muestra la tarjeta (SWADE Tools lo reescribe con sus modificadores);
+    // con cadencia de fuego, cada dado tiene su total en su bloque .swadetools-rof-wrap
+    const rof = !!atk.querySelector(".swadetools-rof-wrap");
+    const shown = text(atk.querySelector(".message-content .dice-total") ?? atk.querySelector(".dice-total"));
+    const attackMsg = game.messages.get(attackId);
+    const total = !rof ? shown || (Number.isFinite(attackMsg?.rolls?.[0]?.total) ? String(attackMsg.rolls[0].total) : "") : "";
+    result.attackTotal = total;
+    result.critFail = !!atk.querySelector(".swadetools-criticalfailure");
     if (atk.querySelector(".swadetools-bennyrerroll")) result.traitBenny = { msg: attackId, sel: ".swadetools-bennyrerroll", idx: 0 };
     [...atk.querySelectorAll("a.swadetools-rolldamage")].forEach((a, idx) => {
       const raise = Number(a.dataset.swadetoolsRaise) || 0;
       const name = text(a.closest(".swadetools-targetwrap")?.querySelector(".swadetools-targetname")).split(":")[0];
       const t = tokenInfo(a.dataset.swadetoolsTargetid, name);
+      const rofTotal = text(a.closest(".swadetools-rof-wrap")?.querySelector(".swadetools-rof-totalwrap"));
       result.rollDamage.push({
+        total: rofTotal || result.attackTotal,
         msg: attackId,
         sel: "a.swadetools-rolldamage",
         idx,
@@ -230,6 +240,8 @@ export function parseSTResult(attackId, damageId) {
     }
   }
 
-  if (!result.traitBenny && !result.rollDamage.length && !result.damage.length && !result.damageBenny) return null;
+  // Sin impactos: se muestra el total del ataque solo (fallo), si lo hay
+  result.missTotal = !result.rollDamage.length ? result.attackTotal || "" : "";
+  if (!result.traitBenny && !result.rollDamage.length && !result.damage.length && !result.damageBenny && !result.missTotal) return null;
   return result;
 }

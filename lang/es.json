@@ -185,7 +185,10 @@
       "ApplyWounds": "Aplicar {n} heridas al objetivo",
       "RollDamage": "Tirar daño contra {name}",
       "RollDamageRaise": "Tirar daño con aumento contra {name}",
-      "Soak": "Tirada de absorción"
+      "Soak": "Tirada de absorción",
+      "AttackTotal": "Resultado del ataque",
+      "AttackMiss": "Resultado del ataque (sin impactos)",
+      "CritFail": "Pifia"
     },
     "Sidebar": {
       "ResizeHint": "Arrastra para ensanchar la barra lateral (doble clic: ancho normal)",

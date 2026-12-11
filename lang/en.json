@@ -185,7 +185,10 @@
       "ApplyWounds": "Apply {n} Wounds to target",
       "RollDamage": "Roll damage against {name}",
       "RollDamageRaise": "Roll damage with raise against {name}",
-      "Soak": "Soak roll"
+      "Soak": "Soak roll",
+      "AttackTotal": "Attack result",
+      "AttackMiss": "Attack result (no hits)",
+      "CritFail": "Critical failure"
     },
     "Sidebar": {
       "ResizeHint": "Drag to widen the sidebar (double-click: default width)",
