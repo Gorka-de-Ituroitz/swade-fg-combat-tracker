@@ -21,6 +21,14 @@ Módulo para el sistema **SWADE**. Funciona en Foundry VTT v13 (SWADE 5.2.6, Bet
 - **Clic derecho en un objeto o efecto** (favoritos, poderes, ventajas, desventajas, acciones…): Recargar, Quitar munición, Mostrar en el chat, Marcar/quitar favorito, Editar, Duplicar y Borrar, como en la hoja.
 - **Centrar la vista** en la ficha del combatiente al pasar de turno (ajuste por jugador: nunca, solo cuando yo paso el turno, o siempre), con opción de seleccionarla.
 
+## Sustituir el Combat Tracker de la barra lateral
+
+Con el ajuste **Sustituir el Combat Tracker de la barra lateral** (por jugador), este tracker se muestra dentro de la pestaña de combate en lugar del nativo. Además:
+
+- La barra lateral se puede **ensanchar** arrastrando su borde izquierdo (doble clic para volver al ancho normal). Se desactiva solo si ya usas un módulo que redimensiona la barra.
+- **Ocultar los estados en la barra lateral** quita la columna de estados para ganar espacio.
+- El botón ⇱ de la cabecera abre también el tracker en ventana.
+
 ## Compatibilidad
 
 No sustituye el combate del sistema ni el tracker de la barra lateral. Cada botón llama a la función correspondiente de SWADE (`rollInitiative`, `rerollInitiative`, `toggleHold`, `actNow`, `follow`, `toggleActiveEffect`, `spendBenny`, `itemChatCardHelper.handleAction`…), así que Better Rolls 2 y SWADE Tools reciben los mismos hooks que cuando se usa la hoja. Las tiradas de los favoritos se lanzan con las funciones públicas de Better Rolls 2 (`createItemCard`/`create_item_card`, `rollItem`/`roll_item`, `dialog.show_card`, según su versión) o con las clases de SWADE Tools (`ItemDialog`, `SystemRoll`).

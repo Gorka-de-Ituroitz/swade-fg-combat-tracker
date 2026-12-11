@@ -63,6 +63,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       toggleDefeated: FGCombatTracker.#onToggleDefeated,
       toggleExpand: FGCombatTracker.#onToggleExpand,
       rollRun: FGCombatTracker.#onRollRun,
+      openWindow: FGCombatTracker.#onOpenWindow,
       removeCombatant: FGCombatTracker.#onRemoveCombatant,
       unfollow: FGCombatTracker.#onUnfollow,
       deleteEffect: FGCombatTracker.#onDeleteEffect,
@@ -149,6 +150,11 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.rendered) this.render();
   }
 
+  /** true en la versión integrada en la barra lateral (FGSidebarTracker) */
+  get isEmbedded() {
+    return false;
+  }
+
   get combat() {
     return game.combats?.viewed ?? null;
   }
@@ -162,6 +168,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     const combat = this.combat;
     const context = {
       isGM,
+      embedded: this.isEmbedded,
       hasCombat: !!combat,
       canCreate: isGM && !!canvas?.scene,
       rows: []
@@ -210,7 +217,8 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const statusIds = setting("statusList").split(",").map((s) => s.trim()).filter(Boolean);
     const statuses = [];
-    if (actor && showStatus) {
+    const hideStatuses = this.isEmbedded && setting("sidebarHideStatuses");
+    if (actor && showStatus && !hideStatuses) {
       for (const id of statusIds) {
         const cfg = CONFIG.statusEffects.find((e) => e.id === id);
         if (!cfg) continue;
@@ -478,7 +486,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
         fav.addEventListener("dragstart", (ev) => {
           ev.stopPropagation();
           const key = ev.target.closest?.("[data-key]")?.dataset.key ?? "card";
-          const data = { type: "swfg-attack", combatantId: c.id, itemId: fav.dataset.itemId, key };
+          const data = { type: "swfg-attack", combatantId: c.id, itemId: fav.dataset.itemId, key, source: this.id };
           ev.dataTransfer.setData("text/plain", JSON.stringify(data));
           ev.dataTransfer.effectAllowed = "copy";
           html.classList.add("swfg-dragging-attack");
@@ -667,6 +675,11 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     await c.update({ defeated });
     const statusId = CONFIG.specialStatusEffects?.DEFEATED;
     if (c.actor && statusId) await c.actor.toggleActiveEffect(statusId, { overlay: true, active: defeated });
+  }
+
+  /** Desde la barra lateral: abrir el tracker también en ventana */
+  static #onOpenWindow() {
+    game.modules.get(MODULE_ID)?.api?.open();
   }
 
   /** Tirada de carrera: la de SWADE Tools si es el módulo de tiradas activo, si no la del sistema */

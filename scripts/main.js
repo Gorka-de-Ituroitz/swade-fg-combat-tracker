@@ -1,8 +1,32 @@
 import { FGCombatTracker, CardViewer, MODULE_ID } from "./tracker-app.js";
 import { THEMES } from "./helpers.js";
+import { FGSidebarTracker, attachSidebarResizer, detachSidebarResizer, restoreSidebarWidth } from "./sidebar.js";
 
-let app = null;
+let app = null; // ventana
+let sidebarApp = null; // integrado en la barra lateral
 const getApp = () => (app ??= new FGCombatTracker());
+const allApps = () => [app, sidebarApp].filter(Boolean);
+const renderAll = () => {
+  for (const a of allApps()) if (a.rendered) a.render();
+};
+const replaceMode = () => game.system.id === "swade" && game.settings.get(MODULE_ID, "replaceSidebar");
+
+/** Monta o desmonta el tracker integrado según el ajuste */
+function applyReplaceMode() {
+  if (replaceMode()) {
+    sidebarApp ??= new FGSidebarTracker();
+    if (ui.combat?.element) {
+      if (sidebarApp.rendered) sidebarApp.ensureMounted();
+      else sidebarApp.render({ force: true });
+    }
+    attachSidebarResizer();
+  } else {
+    sidebarApp?.close();
+    sidebarApp = null;
+    ui.combat?.element?.classList.remove("swfg-replaced");
+    detachSidebarResizer();
+  }
+}
 
 const api = {
   open: () => getApp().render({ force: true }),
@@ -32,7 +56,7 @@ Hooks.once("init", () => {
       none: "SWFG.Settings.NpcDetail.None"
     },
     default: "status",
-    onChange: () => app?.render()
+    onChange: () => renderAll()
   });
 
   game.settings.register(MODULE_ID, "statusList", {
@@ -42,12 +66,12 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     default: "shaken,stunned,distracted,vulnerable,prone,bound,entangled",
-    onChange: () => app?.render()
+    onChange: () => renderAll()
   });
 
   const themeChoices = Object.fromEntries(THEMES.map((t) => [t, `SWFG.Theme.${t}`]));
   const rerenderAll = () => {
-    app?.render();
+    renderAll();
     CardViewer.refreshAll();
   };
 
@@ -86,7 +110,7 @@ Hooks.once("init", () => {
       never: "SWFG.Settings.FavoritesMode.Never"
     },
     default: "always",
-    onChange: () => app?.render()
+    onChange: () => renderAll()
   });
 
   game.settings.register(MODULE_ID, "favoriteTypes", {
@@ -96,7 +120,7 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     default: "all",
-    onChange: () => app?.render()
+    onChange: () => renderAll()
   });
 
   game.settings.register(MODULE_ID, "npcAttackTypes", {
@@ -106,7 +130,7 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     default: "weapon",
-    onChange: () => app?.render()
+    onChange: () => renderAll()
   });
 
   game.settings.register(MODULE_ID, "panOnTurn", {
@@ -131,7 +155,7 @@ Hooks.once("init", () => {
     type: Boolean,
     default: false,
     onChange: (value) => {
-      if (value && app) app.autoExpandTurn(game.combats.viewed);
+      if (value) for (const a of allApps()) a.autoExpandTurn(game.combats.viewed);
     }
   });
 
@@ -166,7 +190,47 @@ Hooks.once("init", () => {
     config: true,
     type: Boolean,
     default: true,
-    onChange: () => app?.render()
+    onChange: () => renderAll()
+  });
+
+  game.settings.register(MODULE_ID, "replaceSidebar", {
+    name: "SWFG.Settings.ReplaceSidebar.Name",
+    hint: "SWFG.Settings.ReplaceSidebar.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => applyReplaceMode()
+  });
+
+  game.settings.register(MODULE_ID, "sidebarHideStatuses", {
+    name: "SWFG.Settings.SidebarHideStatuses.Name",
+    hint: "SWFG.Settings.SidebarHideStatuses.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => renderAll()
+  });
+
+  game.settings.register(MODULE_ID, "sidebarResizable", {
+    name: "SWFG.Settings.SidebarResizable.Name",
+    hint: "SWFG.Settings.SidebarResizable.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => {
+      detachSidebarResizer();
+      if (replaceMode()) attachSidebarResizer();
+    }
+  });
+
+  game.settings.register(MODULE_ID, "sidebarWidth", {
+    scope: "client",
+    config: false,
+    type: Number,
+    default: 0
   });
 
   game.settings.register(MODULE_ID, "cardViewerSize", {
@@ -193,12 +257,33 @@ Hooks.once("ready", () => {
     ui.notifications.warn(game.i18n.localize("SWFG.Notify.WrongSystem"));
     return;
   }
-  if (game.settings.get(MODULE_ID, "autoOpen") && game.combats.viewed?.started) api.open();
+  applyReplaceMode();
+  if (game.settings.get(MODULE_ID, "autoOpen") && game.combats.viewed?.started) showTracker();
+});
+
+/** Abre el tracker: en la barra lateral si la sustituye, si no en ventana */
+function showTracker() {
+  if (replaceMode()) {
+    ui.sidebar?.expand?.();
+    ui.combat?.activate?.();
+    return;
+  }
+  api.open();
+}
+
+/* La barra lateral se vuelve a dibujar al cambiar de pestaña o al plegarse: mantener el asa y el ancho */
+Hooks.on("renderSidebar", () => {
+  if (!replaceMode()) return;
+  attachSidebarResizer();
+  restoreSidebarWidth();
+});
+Hooks.on("collapseSidebar", () => {
+  if (replaceMode()) restoreSidebarWidth();
 });
 
 /* Re-render cuando cambie cualquier cosa que se ve en la ventana */
 const rerender = foundry.utils.debounce(() => {
-  if (app?.rendered) app.render();
+  renderAll();
   CardViewer.refreshAll();
 }, 50);
 
@@ -230,30 +315,31 @@ for (const hook of [
 Hooks.on("updateCombat", (combat, changed) => {
   if (game.system.id !== "swade") return;
   if (!game.settings.get(MODULE_ID, "autoOpen")) return;
-  if (app?.rendered) return;
   if (!("round" in changed) || !combat.started) return;
   if (combat !== game.combats.viewed) return;
-  api.open();
+  if (!replaceMode() && app?.rendered) return;
+  showTracker();
 });
 
 /* Soltar un ataque del tracker sobre un token del mapa */
 Hooks.on("dropCanvasData", (canvasRef, data) => {
   if (data?.type !== "swfg-attack") return;
-  getApp().handleCanvasDrop(data);
+  const source = allApps().find((a) => a.id === data.source) ?? sidebarApp ?? getApp();
+  source.handleCanvasDrop(data);
   return false;
 });
 
 /* Refrescar los botones de resultado cuando BR2 actualiza su tarjeta */
 for (const hook of ["updateChatMessage", "deleteChatMessage"]) {
   Hooks.on(hook, (message) => {
-    if (app?.rendered && app.tracksMessage(message.id)) rerender();
+    if (allApps().some((a) => a.rendered && a.tracksMessage(message.id))) rerender();
   });
 }
 
 /* Al empezar el turno de un combatiente se limpian los resultados de su turno anterior */
 Hooks.on("updateCombat", (combat, changed) => {
   if (!("turn" in changed) && !("round" in changed)) return;
-  if (combat.started) app?.clearRolls(combat.combatant?.id);
+  if (combat.started) for (const a of allApps()) a.clearRolls(combat.combatant?.id);
 });
 
 /* Desplegar automáticamente al combatiente que actúa (y replegar al anterior) */
@@ -262,7 +348,8 @@ Hooks.on("updateCombat", (combat, changed) => {
   if (!("turn" in changed) && !("round" in changed) && !("started" in changed)) return;
   if (!game.settings.get(MODULE_ID, "autoExpand")) return;
   if (combat !== game.combats.viewed) return;
-  getApp().autoExpandTurn(combat);
+  getApp();
+  for (const a of allApps()) a.autoExpandTurn(combat);
 });
 
 /* Centrar la vista en el combatiente que tiene el turno */
@@ -283,6 +370,11 @@ Hooks.on("updateCombat", (combat, changed, options, userId) => {
 /* Botón para abrir la ventana desde la pestaña de combate de la barra lateral */
 Hooks.on("renderCombatTracker", (tracker, html) => {
   const root = html instanceof HTMLElement ? html : html?.[0];
+  // Modo sustitución: el tracker integrado vive dentro de la pestaña de combate de la barra lateral
+  if (tracker === ui.combat && replaceMode()) {
+    if (sidebarApp?.rendered) sidebarApp.ensureMounted();
+    else applyReplaceMode();
+  }
   if (!root || root.querySelector(".swfg-open")) return;
   const header = root.querySelector(".combat-tracker-header, header");
   if (!header) return;

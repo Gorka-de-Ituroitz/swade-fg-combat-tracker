@@ -122,6 +122,18 @@
       "AutoExpand": {
         "Name": "Desplegar al combatiente que actúa",
         "Hint": "Al cambiar de turno, despliega la parte de efectos, estadísticas y poderes del combatiente que actúa y repliega la del anterior."
+      },
+      "ReplaceSidebar": {
+        "Name": "Sustituir el Combat Tracker de la barra lateral",
+        "Hint": "Muestra este tracker dentro de la pestaña de combate de la barra lateral, en lugar del nativo de Foundry/SWADE. Solo para ti (cada jugador lo decide). El botón ⇱ de la cabecera lo abre también en ventana."
+      },
+      "SidebarHideStatuses": {
+        "Name": "Ocultar los estados en la barra lateral",
+        "Hint": "Con el tracker en la barra lateral, no muestra la columna de estados (Agitado, Aturdido…) para ganar espacio. En la ventana se siguen viendo."
+      },
+      "SidebarResizable": {
+        "Name": "Permitir ensanchar la barra lateral",
+        "Hint": "Con el tracker en la barra lateral, añade un asa en su borde izquierdo para arrastrar y cambiar el ancho (doble clic: ancho normal). Se desactiva solo si ya usas un módulo que redimensiona la barra."
       }
     },
     "GroupLeader": "Líder del grupo",
@@ -158,6 +170,10 @@
       "DamageBenny": "Repetir el daño con un Benny",
       "Apply": "Aplicar el daño al objetivo",
       "ApplyShort": "Aplicar"
+    },
+    "Sidebar": {
+      "ResizeHint": "Arrastra para ensanchar la barra lateral (doble clic: ancho normal)",
+      "OpenWindow": "Abrir también en ventana"
     }
   }
 }

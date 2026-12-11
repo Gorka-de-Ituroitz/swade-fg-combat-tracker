@@ -13,6 +13,9 @@ import { MODULE_ID } from "./helpers.js";
  */
 
 const ITEM_SELECTOR = "[data-item-id], li.effect[data-effect-uuid]";
+/* El menú de la fila solo escucha en la línea principal y en las estadísticas desplegadas,
+   así nunca coincide con el de un objeto o efecto (que están en otras zonas de la fila). */
+const ROW_SELECTOR = ".swfg-row .swfg-main, .swfg-row .swfg-details .derived";
 
 /** Foundry v14 usa { label, visible, onClick }; v13 { name, condition, callback } */
 const isV14 = () => (game.release?.generation ?? 13) >= 14;
@@ -74,6 +77,8 @@ export function buildCombatantEntries(app) {
   if (!tracker) return [];
   const entries = [];
   const notOnItem = () => !onItemOrEffect(app);
+  // El menú de fila se abre en la línea principal o en las estadísticas; las opciones reciben la fila entera
+  const toRow = (el) => el?.closest?.(".swfg-row") ?? el;
 
   try {
     const base = tracker._getEntryContextOptions?.() ?? [];
@@ -83,7 +88,7 @@ export function buildCombatantEntries(app) {
     } catch (err) {
       console.warn(`${MODULE_ID} | Error en un hook de opciones de combatiente`, err);
     }
-    for (const entry of base) entries.push(adaptEntry(entry, { extra: notOnItem }));
+    for (const entry of base) entries.push(adaptEntry(entry, { mapTarget: toRow, extra: notOnItem }));
   } catch (err) {
     console.error(`${MODULE_ID} | No se pudieron leer las opciones del tracker`, err);
   }
@@ -91,7 +96,8 @@ export function buildCombatantEntries(app) {
   // Opciones del grupo (las que SWADE muestra en la cabecera del grupo)
   try {
     const groupEntries = tracker._getGroupContextOptions?.() ?? [];
-    const toGroupTarget = (li) => {
+    const toGroupTarget = (el) => {
+      const li = toRow(el);
       const c = app.combat?.combatants.get(li?.dataset?.combatantId);
       if (!c?.group) return null;
       // Las opciones de grupo de SWADE solo leen dataset.groupId y offsetTop
@@ -242,19 +248,11 @@ export function createContextMenus(app) {
     true
   );
 
-  // Clic derecho en un objeto o efecto: el menú de la hoja de personaje.
-  // Va en .window-content (dentro de la raíz) y corta la propagación para que no se abra
-  // también el menú de la fila, que escucha en la raíz.
-  const content = root.querySelector(".window-content") ?? root;
-  const itemMenu = new CM(content, ITEM_SELECTOR, buildItemEntries(app), { jQuery: false, fixed: true });
-  if (content !== root) {
-    content.addEventListener("contextmenu", (ev) => {
-      if (ev.target.closest?.(ITEM_SELECTOR)) ev.stopPropagation();
-    });
-  }
+  // Clic derecho en un objeto o efecto: el menú de la hoja de personaje
+  const itemMenu = new CM(root, ITEM_SELECTOR, buildItemEntries(app), { jQuery: false, fixed: true });
 
   // Clic derecho en una fila. Las entradas se piden de nuevo cada vez que se abre el menú.
-  const rowMenu = new CM(root, ".swfg-row", [], {
+  const rowMenu = new CM(root, ROW_SELECTOR, [], {
     jQuery: false,
     fixed: true,
     onOpen: () => refresh(rowMenu, () => buildCombatantEntries(app))

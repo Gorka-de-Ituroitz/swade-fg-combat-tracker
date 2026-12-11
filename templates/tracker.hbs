@@ -54,6 +54,9 @@
     {{/if}}
 
     <div class="swfg-controls">
+      {{#if embedded}}
+        <button type="button" data-action="openWindow" data-tooltip="{{localize 'SWFG.Sidebar.OpenWindow'}}"><i class="fa-solid fa-up-right-from-square"></i></button>
+      {{/if}}
       {{#if isGM}}{{#if hasCombat}}
         <button type="button" class="swfg-menu-btn" data-swfg-menu="combat" data-tooltip="{{localize 'SWFG.Tooltip.CombatMenu'}}"><i class="fa-solid fa-ellipsis-vertical"></i></button>
       {{/if}}{{/if}}
