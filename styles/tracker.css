@@ -391,6 +391,9 @@
 .swade-fg-tracker .res-damage.miss { color: var(--swfg-muted); }
 .swade-fg-tracker .res-damage.attack { gap: 6px; }
 .swade-fg-tracker .res-text.attack-total.failed { color: var(--swfg-danger); }
+.swade-fg-tracker .res-raise { color: var(--swfg-active); }
+.swade-fg-tracker .res-hit { color: var(--swfg-active); opacity: 0.8; }
+.swade-fg-tracker .res-btn.apply[draggable="true"] { cursor: grab; }
 .swade-fg-tracker .res-btn.soak { border-color: var(--swfg-fatigue); }
 
 /* Aplicar daño: color según el resultado (Agitado / 1 herida / 2+ heridas) */

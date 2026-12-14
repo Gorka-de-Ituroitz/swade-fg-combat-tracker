@@ -2,8 +2,8 @@ import { MODULE_ID, setting, applyTheme, cardData, cardHolder } from "./helpers.
 import { CardViewer } from "./card-viewer.js";
 import { rollFavorite, rollEngine } from "./rolls.js";
 import { createContextMenus } from "./context-menus.js";
-import { attackWith, br2Api } from "./rolls.js";
-import { setSingleTarget, tokenAtPoint, parseBR2Result, clickInChat, applyDamage, parseSTResult, swadeToolsInfo } from "./attack.js";
+import { attackWith, damageWith, isDamageKey, br2Api } from "./rolls.js";
+import { setSingleTarget, tokenAtPoint, parseBR2Result, clickInChat, applyDamage, parseSTResult, swadeToolsInfo, applySTDamageTo, tokenName } from "./attack.js";
 
 export { MODULE_ID };
 
@@ -72,7 +72,8 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       resultTraitBenny: FGCombatTracker.#onResultTraitBenny,
       resultDamageBenny: FGCombatTracker.#onResultDamageBenny,
       resultApply: FGCombatTracker.#onResultApply,
-      resultST: FGCombatTracker.#onResultST
+      resultST: FGCombatTracker.#onResultST,
+      resultRollDamage: FGCombatTracker.#onResultRollDamage
     }
   };
 
@@ -115,14 +116,20 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     const key = `${c.id}:${info.itemId}`;
     const prev = this.#lastRolls.get(key);
     const entry = prev?.engine === "st" ? { ...prev } : { engine: "st", attackId: null, damageId: null };
-    if (info.rolltype === "damage") entry.damageId = message.id;
-    else {
+    if (info.rolltype === "damage") {
+      entry.damageId = message.id;
+      // Daño arrastrado sin ataque: el ataque anterior ya no corresponde
+      if (this.#damageOnly.delete(key)) entry.attackId = null;
+    } else {
       entry.attackId = message.id;
       entry.damageId = null; // ataque nuevo: el daño anterior ya no corresponde
     }
     this.#lastRolls.set(key, entry);
     return true;
   }
+
+  /** Objetos a los que se les ha arrastrado el daño (sin ataque), a la espera del mensaje de SWADE Tools */
+  #damageOnly = new Set();
 
   /** ¿Es uno de los mensajes cuyos botones se muestran? (para refrescar al actualizarse) */
   tracksMessage(messageId) {
@@ -137,7 +144,10 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Ataque arrastrado: marca el token como objetivo y tira el ataque (con BR2, como Ctrl+clic).
+   * Ataque (o daño) arrastrado: marca el token como objetivo y tira.
+   *  - Ataque: con BR2 como Ctrl+clic; con SWADE Tools su diálogo de ataque.
+   *  - Daño (botón de daño o acción adicional de daño): solo la tirada de daño contra ese objetivo.
+   * Un ataque nuevo sustituye al resultado anterior de ese objeto en la fila.
    * @param {object} data  { combatantId, itemId, key } del arrastre
    * @param {Token} token  token objetivo (en el lienzo)
    */
@@ -150,14 +160,60 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     setSingleTarget(token);
+    if (isDamageKey(item, data.key)) {
+      this.#damageOnly.add(`${attacker.id}:${item.id}`);
+      const result = await damageWith(attacker, item, data.key);
+      this.recordRoll(attacker, item, result);
+      return;
+    }
     const result = await attackWith(attacker, item, data.key);
     this.recordRoll(attacker, item, result);
   }
 
-  /** Suelta sobre el lienzo: ataque al token que haya bajo el ratón */
+  /**
+   * Botón de aplicar daño arrastrado sobre un token: aplica ese daño a ese token.
+   * Si no es el objetivo original de la tirada, avisa.
+   */
+  async performApply(data, token) {
+    if (!game.user.isGM) return;
+    if (!token) {
+      ui.notifications.warn(game.i18n.localize("SWFG.Notify.NoTargetToken"));
+      return;
+    }
+    const attacker = this.combat?.combatants.get(data.combatantId);
+    const item = attacker?.actor?.items.get(data.itemId);
+    const last = attacker && item ? this.#lastRolls.get(`${attacker.id}:${item.id}`) : null;
+    if (!last) return;
+    const index = Number(data.index) || 0;
+    let original = null;
+
+    if (last.engine === "st") {
+      const result = parseSTResult(last.attackId, last.damageId);
+      const entry = result?.damage?.[index];
+      if (!entry?.canApply) return;
+      original = applySTDamageTo(entry.apply.msg, entry.apply.idx, token.id);
+      if (original === null) return ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChatST"));
+      setTimeout(() => this.rendered && this.render(), 300);
+    } else {
+      const message = game.messages.get(last.messageId);
+      const entry = parseBR2Result(message)?.damage?.[index];
+      if (!entry || !(Number(entry.damage) > 0)) return;
+      original = entry.target;
+      await applyDamage({ ...entry, target: token.id }, attacker.actor, item);
+    }
+
+    if (original && original !== token.id) {
+      ui.notifications.warn(
+        game.i18n.format("SWFG.Notify.AppliedToOther", { name: token.name, original: tokenName(original) || "?" })
+      );
+    }
+  }
+
+  /** Suelta sobre el lienzo: ataque, daño o aplicar daño al token que haya bajo el ratón */
   async handleCanvasDrop(data) {
     const token = tokenAtPoint(data.x, data.y);
     if (!token) return;
+    if (data.type === "swfg-apply") return this.performApply(data, token);
     await this.performAttack(data, token);
   }
 
@@ -533,6 +589,19 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
         fav.addEventListener("dragend", () => html.classList.remove("swfg-dragging-attack"));
       }
 
+      // Arrastrar el botón de aplicar daño sobre otra fila o un token: aplicar a ese objetivo
+      for (const btn of row.querySelectorAll(".res-btn.apply[draggable='true']")) {
+        btn.addEventListener("dragstart", (ev) => {
+          ev.stopPropagation();
+          const itemId = btn.closest("[data-item-id]")?.dataset.itemId;
+          const data = { type: "swfg-apply", combatantId: c.id, itemId, index: btn.dataset.index, source: this.id };
+          ev.dataTransfer.setData("text/plain", JSON.stringify(data));
+          ev.dataTransfer.effectAllowed = "copy";
+          html.classList.add("swfg-dragging-attack");
+        });
+        btn.addEventListener("dragend", () => html.classList.remove("swfg-dragging-attack"));
+      }
+
       row.addEventListener("dragover", (ev) => {
         ev.preventDefault();
         row.classList.add("drop-target");
@@ -552,6 +621,7 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
           if (data.combatantId === c.id) return;
           return this.performAttack(data, c.token?.object ?? null);
         }
+        if (data?.type === "swfg-apply") return this.performApply(data, c.token?.object ?? null);
         if (data?.type !== "swfg-combatant" || data.id === c.id || !game.user.isGM) return;
         const follower = this.combat.combatants.get(data.id);
         const leader = c.group && !c.isGroupLeader ? c.groupLeader ?? c : c;
@@ -801,6 +871,13 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!c?.isOwner || !message) return;
     const index = Number(target.dataset.index) || 0;
     if (!clickInChat(message.id, ".brsw-damage-bennie-button", index)) ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChat"));
+  }
+
+  /** Better Rolls 2: tirar el daño (normal o con aumento según el ataque) con el botón de su tarjeta */
+  static async #onResultRollDamage(event, target) {
+    const { c, message } = this.#resultContext(target);
+    if (!c?.isOwner || !message) return;
+    if (!clickInChat(message.id, target.dataset.sel)) ui.notifications.warn(game.i18n.localize("SWFG.Notify.OpenChat"));
   }
 
   /** Botones de SWADE Tools: pulsan el botón real del mensaje en el chat */

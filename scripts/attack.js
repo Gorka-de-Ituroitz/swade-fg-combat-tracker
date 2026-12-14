@@ -114,8 +114,59 @@ export function parseBR2Result(message) {
     };
   });
 
+  // ¿Ha acertado? El icono de cada dado de BR2: fa-check-double = aumento, fa-check = éxito
+  let outcome = null;
+  for (const a of attack) {
+    if (/\bfa-check-double\b/.test(a.icon)) outcome = "raise";
+    else if (/\bfa-check\b/.test(a.icon) && outcome !== "raise") outcome = "success";
+  }
+  // Botón de tirar daño (normal o con aumento según el ataque) mientras aún no se haya tirado
+  let rollDamage = null;
+  if (outcome && !damage.length) {
+    const sel = outcome === "raise" ? "#roll-raise-damage" : "#roll-damage";
+    if (doc.querySelector(sel)) {
+      rollDamage = {
+        sel,
+        raise: outcome === "raise",
+        tooltip: game.i18n.localize(outcome === "raise" ? "SWFG.Result.RollDamageRaiseAll" : "SWFG.Result.RollDamageAll")
+      };
+    }
+  }
+
   if (!traitBenny && !damage.length && !attack.length) return null;
-  return { traitBenny, damage, attack };
+  return { traitBenny, damage, attack, outcome, rollDamage };
+}
+
+/** Espera a que el mensaje se dibuje en el chat y pulsa un botón suyo */
+export async function clickWhenRendered(messageId, selector, { timeout = 4000, index = 0 } = {}) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (clickInChat(messageId, selector, index)) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+
+/** Nombre de un token de la escena */
+export function tokenName(tokenId) {
+  const doc = tokenId ? canvas?.scene?.tokens?.get(tokenId) ?? game.scenes?.viewed?.tokens?.get(tokenId) : null;
+  return doc?.name ?? "";
+}
+
+/**
+ * SWADE Tools: aplica el daño de su mensaje a otro token. Su botón lee el objetivo
+ * (data-swadetools-targetid) en el momento del clic, así que se cambia y se pulsa.
+ * @returns {string|null} id del objetivo original, o null si no se pudo
+ */
+export function applySTDamageTo(messageId, index, tokenId) {
+  const msg = liveMessageElement(messageId);
+  const link = msg?.querySelectorAll("a.swadetools-applydamage")[index];
+  if (!link) return null;
+  const original = link.getAttribute("data-swadetools-targetid");
+  link.setAttribute("data-swadetools-targetid", tokenId);
+  link.click();
+  link.setAttribute("data-swadetools-targetid", original); // el botón ya queda desactivado por SWADE Tools
+  return original;
 }
 
 /** Pulsa el botón del mensaje en el chat (el del registro de chat de la barra lateral si existe) */
@@ -258,6 +309,10 @@ export function parseSTResult(attackId, damageId) {
 
   // Sin impactos: se muestra el total del ataque solo (fallo), si lo hay
   result.missTotal = !result.rollDamage.length ? result.attackTotal || "" : "";
+  // Los objetivos acertados se muestran siempre (resultado del ataque); el botón de tirar daño,
+  // solo hasta que se tire el daño
+  result.attackTargets = result.rollDamage;
+  result.showRollDamage = !result.damage.length;
   if (!result.traitBenny && !result.rollDamage.length && !result.damage.length && !result.damageBenny && !result.missTotal) return null;
   return result;
 }

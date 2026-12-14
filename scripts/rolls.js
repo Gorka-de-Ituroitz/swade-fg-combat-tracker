@@ -149,6 +149,44 @@ export async function attackWith(combatant, item, key) {
   return rollWithSystem(actor, item, key, ctrlEvent);
 }
 
+/** ¿La clave arrastrada es una tirada de daño (el botón de daño o una acción adicional de daño)? */
+export function isDamageKey(item, key) {
+  if (key === "damage") return true;
+  return item?.system?.actions?.additional?.[key]?.type === "damage";
+}
+
+/**
+ * Daño arrastrado sobre un objetivo (ya marcado): tira solo el daño del arma o poder, sin ataque.
+ *  - Better Rolls 2: crea su tarjeta (con la acción de daño marcada si es adicional) y pulsa su
+ *    botón de daño en cuanto se dibuja; BR2 lo compara con la Dureza del objetivo.
+ *  - SWADE Tools: su tirada de daño (SystemRoll), que ya ofrece aplicar a los objetivos marcados.
+ *  - Sistema: el botón de daño de la tarjeta de SWADE.
+ */
+export async function damageWith(combatant, item, key) {
+  const actor = combatant.actor;
+  if (!actor || !item) return;
+  const additional = item.system?.actions?.additional?.[key];
+  const engine = rollEngine();
+  try {
+    if (engine === "br2") {
+      const br = br2Api();
+      const origin = combatant.token?.object ?? actor;
+      const actions_stored = additional?.type === "damage" ? { [key]: true } : {};
+      const brCard = await br.createItemCard(origin, item.id, { actions_stored });
+      const id = brCard?.message?.id;
+      if (id) {
+        const { clickWhenRendered } = await import("./attack.js");
+        await clickWhenRendered(id, "#roll-damage");
+      }
+      return brCard;
+    }
+    if (engine === "swadetools") return await rollWithSwadeTools(actor, item, key, additional, {});
+  } catch (err) {
+    console.error(`${MODULE_ID} | Error en el daño arrastrado con ${engine}; uso el sistema`, err);
+  }
+  return rollWithSystem(actor, item, key, {});
+}
+
 /* -------------------------------------------------------------------- */
 
 async function rollWithBR2(combatant, item, key, additional, event, { forceRoll = false } = {}) {

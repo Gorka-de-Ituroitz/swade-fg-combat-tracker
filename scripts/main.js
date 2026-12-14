@@ -397,7 +397,7 @@ Hooks.on("updateCombat", (combat, changed) => {
 
 /* Soltar un ataque del tracker sobre un token del mapa */
 Hooks.on("dropCanvasData", (canvasRef, data) => {
-  if (data?.type !== "swfg-attack") return;
+  if (data?.type !== "swfg-attack" && data?.type !== "swfg-apply") return;
   const source = allApps().find((a) => a.id === data.source) ?? sidebarApp ?? getApp();
   source.handleCanvasDrop(data);
   return false;
