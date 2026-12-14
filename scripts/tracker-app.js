@@ -578,9 +578,15 @@ export class FGCombatTracker extends HandlebarsApplicationMixin(ApplicationV2) {
 
       // Arrastrar un ataque (favorito o poder) sobre otra fila o sobre un token del mapa
       for (const fav of row.querySelectorAll(".fav[draggable='true']")) {
+        // En dragstart el objetivo es siempre el elemento arrastrable (la fila del objeto), no el
+        // botón donde se pulsó: se recuerda el botón al pulsar para saber si es ataque o daño.
+        let pressedKey = null;
+        fav.addEventListener("pointerdown", (ev) => {
+          pressedKey = ev.target.closest?.("[data-key]")?.dataset.key ?? null;
+        });
         fav.addEventListener("dragstart", (ev) => {
           ev.stopPropagation();
-          const key = ev.target.closest?.("[data-key]")?.dataset.key ?? "card";
+          const key = pressedKey ?? ev.target.closest?.("[data-key]")?.dataset.key ?? "card";
           const data = { type: "swfg-attack", combatantId: c.id, itemId: fav.dataset.itemId, key, source: this.id };
           ev.dataTransfer.setData("text/plain", JSON.stringify(data));
           ev.dataTransfer.effectAllowed = "copy";
